@@ -1,4 +1,4 @@
-# Codespaces / Dev Container services.
+# MySQL workspace: Codespaces / Dev Container services.
 # Everything here starts automatically when the codespace starts. No `docker run` by hand.
 #
 #   app      your VS Code terminal (Python, sqlite3, mysql client)
@@ -12,7 +12,7 @@ services:
     image: mcr.microsoft.com/devcontainers/python:3.12
     command: sleep infinity
     volumes:
-      - ../..:/workspaces:cached
+      - ../../..:/workspaces:cached
     depends_on:
       - mysql
 
@@ -32,12 +32,12 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql                        # data survives codespace stop/start
       # Scripts in /docker-entrypoint-initdb.d run once, on the very first start, in name order
-      - ../databases/annapurna-mysql/init/01_schema.sql:/docker-entrypoint-initdb.d/10_annapurna_schema.sql:ro
-      - ../databases/annapurna-mysql/init/02_load_data.sql:/docker-entrypoint-initdb.d/11_annapurna_load.sql:ro
-      - ../databases/meridian-retail-mysql/init/01_schema.sql:/docker-entrypoint-initdb.d/20_meridian_schema.sql:ro
-      - ../databases/meridian-retail-mysql/init/02_load_data.sql:/docker-entrypoint-initdb.d/21_meridian_load.sql:ro
-      - ../databases/annapurna-mysql/seed:/seed/annapurna:ro
-      - ../databases/meridian-retail-mysql/seed:/seed/meridian:ro
+      - ../../databases/annapurna-mysql/init/01_schema.sql:/docker-entrypoint-initdb.d/10_annapurna_schema.sql:ro
+      - ../../databases/annapurna-mysql/init/02_load_data.sql:/docker-entrypoint-initdb.d/11_annapurna_load.sql:ro
+      - ../../databases/meridian-retail-mysql/init/01_schema.sql:/docker-entrypoint-initdb.d/20_meridian_schema.sql:ro
+      - ../../databases/meridian-retail-mysql/init/02_load_data.sql:/docker-entrypoint-initdb.d/21_meridian_load.sql:ro
+      - ../../databases/annapurna-mysql/seed:/seed/annapurna:ro
+      - ../../databases/meridian-retail-mysql/seed:/seed/meridian:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
       interval: 5s

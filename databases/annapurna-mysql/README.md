@@ -3,7 +3,7 @@
 The trusted output of the [support-ticket pipeline](../../data-pipelines/annapurna-eats-support-tickets/), scaled up to a
 realistic size (12,000 tickets) and loaded into **MySQL 8.4**, for answering business questions with SQL.
 
-**It starts automatically in Codespaces.** Open a codespace and MySQL is running, the tables are created
+**It starts automatically in the [MySQL workspace](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json).** Open it and MySQL is running, the tables are created
 and the data is loaded. There's no `docker run` to type, and the data survives stopping and restarting the codespace.
 
 ## Open the database (pick one)

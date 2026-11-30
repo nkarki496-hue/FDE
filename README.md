@@ -62,7 +62,16 @@ export, not for today's reviews.
 
 ## Run it yourself
 
-**In the browser, no setup:** click **Code → Codespaces → Create codespace on main**, then:
+There are **two separate workspaces**, so each one only starts what it needs:
+
+| Workspace | What's inside | Open it |
+|---|---|---|
+| **Data pipelines** | Python 3.12, SQLite. Light, starts in about a minute | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/data-pipelines/devcontainer.json) |
+| **MySQL** | MySQL 8.4 with `meridian_practice` and `annapurna` loaded, Adminer, mysql client | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json) |
+
+You can also go to **Code → Codespaces → ⋯ → New with options** and pick the *Dev container configuration*.
+
+**Data pipelines workspace:**
 
 ```bash
 cd data-pipelines/annapurna-eats-support-tickets
@@ -70,16 +79,17 @@ python pipeline.py                         # run the pipeline, results in output
 python -m unittest discover -s tests -v    # 12 tests
 ```
 
-**Locally:** only Python 3 is needed (SQLite is built in). Same commands.
+**MySQL workspace:** MySQL starts by itself with the data already loaded. Type `mysql` in the terminal,
+or open the **Ports** tab, then port **8080** (Adminer). See [databases/](databases/).
 
-**MySQL:** starts by itself in the codespace with the data already loaded. Open the **Ports** tab, then port
-**8080** (Adminer), or just type `mysql` in the terminal. Two databases are ready: `meridian_practice` (the default)
-and `annapurna`. See [databases/](databases/).
+**Locally:** the pipeline only needs Python 3 (SQLite is built in).
 
 ## Repository layout
 
 ```
-.devcontainer/                  Codespaces setup: Python 3.12 + MySQL 8.4 + Adminer, all auto-started
+.devcontainer/
+  data-pipelines/               workspace 1: Python 3.12 + SQLite
+  mysql/                        workspace 2: MySQL 8.4 + Adminer, auto-started with data loaded
 .github/workflows/tests.yml     runs the pipeline + tests on every push
 data-pipelines/
   annapurna-eats-support-tickets/

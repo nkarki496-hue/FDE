@@ -5,7 +5,7 @@ items and late deliveries, and some cases are sent to a human reviewer. The five
 support pipeline are loaded here as **five connected MySQL tables**, for hands-on practice with real
 database commands: querying, joining, changing data safely, constraints, indexes, query plans and window functions.
 
-It starts automatically in Codespaces with the data already loaded (database `meridian_practice`).
+It starts automatically in the **MySQL workspace** with the data already loaded (database `meridian_practice`): [open it in Codespaces](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json).
 
 ## Connect
 

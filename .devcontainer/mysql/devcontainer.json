@@ -1,5 +1,5 @@
 {
-  "name": "Data pipelines workspace",
+  "name": "MySQL (Meridian Retail + Annapurna databases)",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
@@ -18,15 +18,13 @@
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y sqlite3 default-mysql-client && printf '[client]\\nhost=mysql\\nuser=practice\\npassword=practice\\n[mysql]\\ndatabase=meridian_practice\\n' > ~/.my.cnf",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y default-mysql-client && printf '[client]\\nhost=mysql\\nuser=practice\\npassword=practice\\n[mysql]\\ndatabase=meridian_practice\\n' > ~/.my.cnf",
   "customizations": {
     "vscode": {
       "extensions": [
-        "ms-python.python",
-        "qwtel.sqlite-viewer",
-        "mechatroner.rainbow-csv",
         "mtxr.sqltools",
-        "mtxr.sqltools-driver-mysql"
+        "mtxr.sqltools-driver-mysql",
+        "mechatroner.rainbow-csv"
       ],
       "settings": {
         "sqltools.connections": [
