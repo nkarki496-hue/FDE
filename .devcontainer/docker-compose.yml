@@ -2,7 +2,7 @@
 # Everything here starts automatically when the codespace starts. No `docker run` by hand.
 #
 #   app      your VS Code terminal (Python, sqlite3, mysql client)
-#   mysql    MySQL 8.4 with the Annapurna Eats practice database
+#   mysql    MySQL 8.4 with two practice databases: meridian_practice and annapurna
 #   adminer  SQL tool in the browser (like MySQL Workbench), forwarded on port 8080
 #
 # Local development only. These passwords are not secrets.
@@ -28,10 +28,16 @@ services:
       - --secure-file-priv=                              # allow LOAD DATA from the read-only /seed mount (local practice only)
       - --mysql-native-password=ON                       # so every client (Adminer, VS Code, terminal) can log in
       - --authentication-policy=mysql_native_password
+      - --log-bin-trust-function-creators=ON             # allow stored procedures, functions and triggers
     volumes:
       - mysql-data:/var/lib/mysql                        # data survives codespace stop/start
-      - ../databases/annapurna-mysql/init:/docker-entrypoint-initdb.d:ro   # runs once, on first start
-      - ../databases/annapurna-mysql/seed:/seed:ro
+      # Scripts in /docker-entrypoint-initdb.d run once, on the very first start, in name order
+      - ../databases/annapurna-mysql/init/01_schema.sql:/docker-entrypoint-initdb.d/10_annapurna_schema.sql:ro
+      - ../databases/annapurna-mysql/init/02_load_data.sql:/docker-entrypoint-initdb.d/11_annapurna_load.sql:ro
+      - ../databases/meridian-retail-mysql/init/01_schema.sql:/docker-entrypoint-initdb.d/20_meridian_schema.sql:ro
+      - ../databases/meridian-retail-mysql/init/02_load_data.sql:/docker-entrypoint-initdb.d/21_meridian_load.sql:ro
+      - ../databases/annapurna-mysql/seed:/seed/annapurna:ro
+      - ../databases/meridian-retail-mysql/seed:/seed/meridian:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
       interval: 5s

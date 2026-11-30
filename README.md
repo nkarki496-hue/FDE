@@ -19,6 +19,7 @@ walkthrough that runs in the browser, including a *Data lab* that feeds the pipe
 | Project | Business question | Highlights |
 |---|---|---|
 | [**Annapurna Eats: support tickets**](data-pipelines/annapurna-eats-support-tickets/) | Which complaint types are most often sent to human review? | 10-rule data contract · REJECT vs HUMAN_REVIEW routing · freshness & completeness checks · schema-drift gate · idempotent reruns · 12 automated tests |
+| [**Meridian Retail: MySQL hands-on**](databases/meridian-retail-mysql/) | Five connected tables for practising real database commands | PK/FK + CHECK constraints that enforce the data rules · transactions · indexes & EXPLAIN · window functions · 8 hands-on files |
 | [**Annapurna Eats: MySQL database**](databases/annapurna-mysql/) | Business questions answered with SQL on 12,000 tickets | MySQL 8.4 auto-starts in Codespaces · primary & foreign keys · Adminer in the browser · practice queries |
 
 ## How every pipeline works
@@ -72,7 +73,8 @@ python -m unittest discover -s tests -v    # 12 tests
 **Locally:** only Python 3 is needed (SQLite is built in). Same commands.
 
 **MySQL:** starts by itself in the codespace with the data already loaded. Open the **Ports** tab, then port
-**8080** (Adminer), or just type `mysql` in the terminal. See [databases/annapurna-mysql](databases/annapurna-mysql/).
+**8080** (Adminer), or just type `mysql` in the terminal. Two databases are ready: `meridian_practice` (the default)
+and `annapurna`. See [databases/](databases/).
 
 ## Repository layout
 
@@ -88,6 +90,10 @@ data-pipelines/
     output/      committed results (CSV tables + run report)
     console/     interactive walkthrough + Data lab (also the live demo)
 databases/
+  meridian-retail-mysql/
+    init/ seed/  schema with constraints + data, loaded on first start
+    practice/    8 hands-on SQL files
+    run_pack.sh  runs a full dataset pack in order (pack/ stays local)
   annapurna-mysql/
     init/        schema (PK/FK) + data load, run on first start
     seed/        12,000-ticket dataset (synthetic)

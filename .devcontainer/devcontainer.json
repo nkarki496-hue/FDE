@@ -4,15 +4,21 @@
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "shutdownAction": "stopCompose",
-
-  "forwardPorts": ["adminer:8080", "mysql:3306"],
+  "forwardPorts": [
+    "adminer:8080",
+    "mysql:3306"
+  ],
   "portsAttributes": {
-    "adminer:8080": { "label": "Adminer (SQL in the browser)", "onAutoForward": "notify" },
-    "mysql:3306": { "label": "MySQL", "onAutoForward": "silent" }
+    "adminer:8080": {
+      "label": "Adminer (SQL in the browser)",
+      "onAutoForward": "notify"
+    },
+    "mysql:3306": {
+      "label": "MySQL",
+      "onAutoForward": "silent"
+    }
   },
-
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y sqlite3 default-mysql-client && printf '[client]\\nhost=mysql\\nuser=practice\\npassword=practice\\n[mysql]\\ndatabase=annapurna\\n' > ~/.my.cnf",
-
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y sqlite3 default-mysql-client && printf '[client]\\nhost=mysql\\nuser=practice\\npassword=practice\\n[mysql]\\ndatabase=meridian_practice\\n' > ~/.my.cnf",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -25,6 +31,15 @@
       "settings": {
         "sqltools.connections": [
           {
+            "name": "Meridian practice",
+            "driver": "MySQL",
+            "server": "mysql",
+            "port": 3306,
+            "database": "meridian_practice",
+            "username": "practice",
+            "password": "practice"
+          },
+          {
             "name": "Annapurna MySQL",
             "driver": "MySQL",
             "server": "mysql",
@@ -32,6 +47,14 @@
             "database": "annapurna",
             "username": "practice",
             "password": "practice"
+          },
+          {
+            "name": "MySQL as root (for the dataset pack)",
+            "driver": "MySQL",
+            "server": "mysql",
+            "port": 3306,
+            "username": "root",
+            "password": "rootpass"
           }
         ]
       }

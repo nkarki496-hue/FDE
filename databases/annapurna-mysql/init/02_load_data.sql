@@ -5,7 +5,7 @@
 -- =====================================================================
 USE annapurna;
 
-LOAD DATA INFILE '/seed/orders.csv'
+LOAD DATA INFILE '/seed/annapurna/orders.csv'
 INTO TABLE orders
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
@@ -13,7 +13,7 @@ IGNORE 1 LINES
 (order_id, restaurant, city, order_placed_at, @delivered_date, order_status, payment_status, order_value_inr)
 SET delivered_date = NULLIF(@delivered_date, '');
 
-LOAD DATA INFILE '/seed/support_tickets.csv'
+LOAD DATA INFILE '/seed/annapurna/support_tickets.csv'
 INTO TABLE support_tickets
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
@@ -21,7 +21,7 @@ IGNORE 1 LINES
 (ticket_id, @order_id, received_at, ticket_type, ticket_status, customer_message)
 SET order_id = NULLIF(@order_id, '');
 
-LOAD DATA INFILE '/seed/issue_records.csv'
+LOAD DATA INFILE '/seed/annapurna/issue_records.csv'
 INTO TABLE issue_records
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
@@ -29,7 +29,7 @@ IGNORE 1 LINES
 (ticket_id, issue_type, @reported)
 SET customer_reported_delivery_date = NULLIF(@reported, '');
 
-LOAD DATA INFILE '/seed/human_reviews.csv'
+LOAD DATA INFILE '/seed/annapurna/human_reviews.csv'
 INTO TABLE human_reviews
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'

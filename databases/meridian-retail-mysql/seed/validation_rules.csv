@@ -1,0 +1,10 @@
+rule_id,applies_to_file,field_name,rule_type,condition_text,failure_route,reason,enabled
+VR-001,support_cases.csv,case_id,REQUIRED,case_id is not blank,REJECT,A case without an ID cannot be traced,1
+VR-002,support_cases.csv,case_id,UNIQUE,case_id appears once per load,REJECT,Duplicates are rejected in every copy,1
+VR-003,support_cases.csv,order_id,CONDITIONAL_REQUIRED,RETURN or DAMAGE needs order_id,REJECT,Return and damage cases must link to an order,1
+VR-004,support_cases.csv,review_status,ALLOWED_VALUES,"PENDING, APPROVED or REJECTED",REJECT,Unknown statuses need a contract decision,1
+VR-005,orders.csv,delivery_date,DATE_FORMAT,blank or a real YYYY-MM-DD date,REJECT,Invalid dates reject the order and linked cases,1
+VR-006,orders.csv + issue_records.csv,delivery_date,CROSS_SOURCE_MATCH,both delivery dates agree,HUMAN_REVIEW,Two valid sources disagree; ownership unresolved,1
+VR-007,all files,required columns,SCHEMA,every required column present,PAUSE_LOAD,Schema drift must be confirmed before loading,1
+VR-008,all files,extract_generated_at,FRESHNESS,exported within 24 hours,LOAD_WARNING,Stale files limit what the load can answer,1
+VR-009,published outputs,record key + content hash,IDEMPOTENCY,rerun adds zero rows,PAUSE_LOAD,The same load must never publish twice,1

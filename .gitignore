@@ -6,3 +6,7 @@ __pycache__/
 .DS_Store
 !**/output/*.csv
 !**/output/*.txt
+
+# dataset pack files stay local to the codespace (never pushed)
+databases/meridian-retail-mysql/pack/*
+!databases/meridian-retail-mysql/pack/README.md
