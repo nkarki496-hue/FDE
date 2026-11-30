@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Annapurna Eats — From Support Tickets to Trusted Data</title>
+<style>
+  :root{--ink:#1d2433;--muted:#667085;--line:#dde2ea;--soft:#f6f7f9;--brand:#b4531d;--brand-soft:#fdf2ea;
+        --green:#18734b;--greenbg:#ecf8f1;--red:#a12634;--redbg:#fff0f2;--amber:#8f5600;--amberbg:#fff6e5}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef0f3;color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .shell{max-width:1100px;margin:auto;background:#fff;min-height:100vh}
+  header{padding:26px 32px 18px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand);font-weight:800}
+  h1{margin:6px 0 4px;font-size:clamp(26px,4vw,38px);line-height:1.1}
+  header p{margin:0;color:var(--muted)}
+  .problem{margin:20px 32px 0;padding:18px 20px;border-radius:12px;background:var(--brand-soft);border:1px solid #f0d2bd}
+  .problem b.q{display:block;font-size:18px;margin-bottom:4px}
+  .progress{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:14px 32px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:5}
+  .step{font-size:11px;font-weight:750;text-align:center;padding:7px 4px;border-radius:7px;background:#f0f2f5;color:#8a93a0}
+  .step.done{background:var(--greenbg);color:var(--green)} .step.done:before{content:"✓ "}
+  .step.active{background:var(--brand);color:#fff}
+  main{padding:22px 32px 40px}
+  .guide{border:1px solid #e7c3a8;border-radius:12px;padding:18px 20px;box-shadow:0 10px 30px rgba(29,36,51,.07)}
+  .guide small{color:var(--brand);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .guide h2{margin:4px 0 6px;font-size:21px}
+  .guide p{margin:0 0 10px;color:var(--muted)}
+  .todo{background:var(--soft);padding:10px 13px;border-radius:8px;margin-bottom:12px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--brand);color:#fff}
+  button.ghost{background:transparent;color:#7c3440;border:1px solid #e5bdc3;margin-left:auto}
+  button:disabled{background:#e1e4e8;color:#8a919b;cursor:not-allowed}
+  .tabs{display:flex;gap:4px;margin-top:24px;border-bottom:1px solid var(--line);overflow-x:auto}
+  .tab{background:transparent;color:var(--muted);border-radius:0;border-bottom:3px solid transparent;padding:9px 11px;white-space:nowrap}
+  .tab.on{color:var(--brand);border-bottom-color:var(--brand)}
+  .tab:disabled{background:transparent;opacity:.35}
+  #view{border:1px solid var(--line);border-top:0;padding:20px;min-height:260px}
+  .empty{text-align:center;color:var(--muted);padding:50px 10px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px}
+  .card h3{margin:0 0 4px;font-size:14px}
+  .card p{margin:2px 0;font-size:13px;color:var(--muted)}
+  .big{font-size:26px;font-weight:800;color:var(--brand)}
+  .wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0 18px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:#2d3a4f;color:#fff;text-align:left;padding:8px 9px;white-space:nowrap}
+  td{padding:8px 9px;border-bottom:1px solid #eceff3;vertical-align:top}
+  tr:nth-child(even) td{background:#fafbfc}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800}
+  .PUBLISH,.PASS,.FRESH,.OK{background:var(--greenbg);color:var(--green)}
+  .REJECT,.FAIL{background:var(--redbg);color:var(--red)}
+  .HUMAN_REVIEW,.WARNING,.STALE{background:var(--amberbg);color:var(--amber)}
+  .term{border-left:4px solid var(--brand);background:var(--brand-soft);padding:10px 13px;margin:0 0 14px;font-size:14px}
+  .callout{border-radius:10px;padding:13px 15px;background:var(--amberbg);border:1px solid #efd29f;margin-top:10px}
+  .callout.good{background:var(--greenbg);border-color:#b5dcc6}
+  .learn{margin-top:14px;padding:13px 16px;border-radius:10px;background:var(--greenbg);border:1px solid #bfe0cd}
+  .learn small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--green);font-weight:800}
+  .learn h3{margin:3px 0 2px;font-size:15px} .learn p{margin:0}
+  h4{margin:16px 0 4px}
+  footer{color:var(--muted);font-size:12px;margin-top:20px}
+  @media(max-width:700px){header,main{padding-left:16px;padding-right:16px}.problem{margin:16px}.progress{padding:10px 16px;grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="eyebrow">Annapurna Eats · FDE Module 01 · Practice console</div>
+    <h1>From Support Tickets to Trusted Data</h1>
+    <p>One step at a time: receive the files, keep the evidence, apply the rules, keep problems visible, then decide what the data can answer.</p>
+  </header>
+  <section class="problem">
+    <b class="q">Which complaint types are most often sent to a human reviewer?</b>
+    Annapurna Eats sent five export files. Counting straight away would be unsafe: some tickets have missing IDs,
+    one is duplicated, some dates are invalid, two files disagree on a date, and the review file is old.
+  </section>
+  <div class="progress" id="progress"></div>
+  <main>
+    <section class="guide">
+      <small id="gStep"></small>
+      <h2 id="gTitle"></h2>
+      <p id="gWhy"></p>
+      <div class="todo" id="gTodo"></div>
+      <div class="btns">
+        <button id="nextBtn"></button>
+        <button id="resetBtn" class="ghost">Reset</button>
+      </div>
+    </section>
+    <div class="tabs" id="tabs"></div>
+    <section id="view"><div class="empty">Nothing loaded yet. Press the button above to receive Annapurna's files.</div></section>
+    <aside class="learn" id="learn"></aside>
+    <footer>All records are synthetic practice data. Same rules as <code>sql/03_rule_book.sql</code> in this repo, so both should give the same numbers.</footer>
+  </main>
+</div>
+
+<script>
+/* ---------- 1. The five files Annapurna Eats sent (same as ../data/*.csv) ---------- */
+const FILES = {
+"support_tickets.csv":`ticket_id,order_id,created_at,customer_message,ticket_type,ticket_status
+AE-101,ORD-9001,2026-11-28T10:15:00Z,My biryani arrived cold,REFUND,OPEN
+AE-102,ORD-9002,2026-11-28T11:02:00Z,One butter naan was missing,MISSING_ITEM,PENDING
+AE-103,,2026-11-28T11:40:00Z,Do you deliver to Gurugram Sector 56?,GENERAL,CLOSED
+AE-104,ORD-9003,2026-11-28T12:30:00Z,Rider was 50 minutes late,LATE_DELIVERY,OPEN
+AE-105,ORD-9004,2026-11-28T13:05:00Z,Got paneer instead of chicken,REFUND,PENDING
+AE-105,ORD-9004,2026-11-28T13:05:00Z,Got paneer instead of chicken,REFUND,PENDING
+,ORD-9005,2026-11-28T14:20:00Z,Dessert box was crushed,REFUND,OPEN
+AE-106,,2026-11-28T15:00:00Z,I want my money back for yesterday's order,REFUND,OPEN
+AE-107,ORD-9006,2026-11-28T15:45:00Z,Still waiting for my refund,REFUND,ESCALATED
+AE-108,ORD-9007,2026-11-29T09:10:00Z,Order marked delivered but never came,MISSING_ITEM,OPEN
+AE-109,ORD-9999,2026-11-29T09:30:00Z,Fries were soggy,REFUND,OPEN
+AE-110,ORD-9008,2026-11-29T10:00:00Z,Raita was missing,MISSING_ITEM,OPEN
+AE-111,ORD-9008,2026-11-29T10:05:00Z,Curry spilled inside the bag,REFUND,PENDING
+AE-112,ORD-9008,2026-11-29T10:07:00Z,Rider was rude at the gate,GENERAL,OPEN
+AE-113,ORD-9009,2026-11-29T11:15:00Z,Late by 40 minutes and food was cold,LATE_DELIVERY,PENDING
+AE-114,ORD-9010,2026-11-31T09:00:00Z,I was charged twice,REFUND,OPEN`,
+"orders.csv":`order_id,restaurant,order_status,delivered_date
+ORD-9001,Biryani House,DELIVERED,2026-11-28
+ORD-9002,Punjabi Dhaba,DELIVERED,2026-11-28
+ORD-9003,Chaat Corner,DELIVERED,2026-11-27
+ORD-9004,Spice Route,DELIVERED,2026-11-28
+ORD-9005,Sweet Treats,DELIVERED,2026-11-28
+ORD-9006,Biryani House,DELIVERED,2026-11-26
+ORD-9007,Pizza Point,DELIVERED,29-11-2026
+ORD-9008,Curry Leaf,DELIVERED,2026-11-29
+ORD-9009,Momo Station,DELIVERED,2026-11-29
+ORD-9010,Dosa Plaza,DELIVERED,2026-11-29`,
+"issues.csv":`ticket_id,issue_type,customer_reported_delivery_date
+AE-101,COLD_FOOD,2026-11-28
+AE-102,MISSING_ITEM,2026-11-28
+AE-103,OTHER,
+AE-104,LATE,2026-11-28
+AE-105,WRONG_ITEM,2026-11-28
+AE-106,COLD_FOOD,
+AE-107,PAYMENT,2026-11-26
+AE-108,MISSING_ITEM,2026-11-29
+AE-109,COLD_FOOD,2026-11-28
+AE-110,MISSING_ITEM,2026-11-29
+AE-111,SPILLAGE,2026-11-29
+AE-112,OTHER,2026-11-29
+AE-113,LATE,2026-11-29
+AE-114,PAYMENT,2026-11-29`,
+"human_reviews.csv":`review_id,ticket_id,reviewer,review_status,reviewed_at
+RV-1,AE-101,priya,APPROVED,2026-11-28T12:00:00Z
+RV-2,AE-101,rahul,APPROVED,2026-11-28T13:00:00Z
+RV-3,AE-102,priya,PENDING,2026-11-28T14:00:00Z
+RV-4,AE-110,arjun,APPROVED,2026-11-29T12:00:00Z
+RV-5,AE-111,priya,REJECTED,2026-11-29T12:30:00Z
+RV-6,AE-113,rahul,DONE,2026-11-29T13:00:00Z
+RV-7,AE-104,arjun,PENDING,2026-11-28T15:00:00Z`,
+"file_manifest.csv":`file_name,exported_at,row_count
+support_tickets.csv,2026-11-30T02:00:00Z,16
+orders.csv,2026-11-30T02:00:00Z,10
+issues.csv,2026-11-30T02:00:00Z,14
+human_reviews.csv,2026-11-27T22:00:00Z,7`
+};
+const RUN_AT = "2026-11-30T02:30:00Z";
+const GRAIN = {
+  "support_tickets.csv":["One support ticket","ticket_id; order_id links to the order"],
+  "orders.csv":["One food order","order_id"],
+  "issues.csv":["One ticket's complaint category","ticket_id → gives issue_type"],
+  "human_reviews.csv":["One review event (a ticket can have many)","review_id; ticket_id links the ticket"],
+  "file_manifest.csv":["One exported file","file_name → export time + expected rows"]
+};
+
+/* ---------- 2. The rule book (data contract) ---------- */
+const RULES = [
+  ["R1","support_tickets","ticket_id","must be present","REJECT","Never invent an ID; keep the row and its row number"],
+  ["R2","support_tickets","ticket_id","must appear only once","REJECT","Reject ALL copies; we can't tell which one is real"],
+  ["R3","support_tickets","order_id","required for REFUND / MISSING_ITEM / LATE_DELIVERY","REJECT","GENERAL questions don't need an order"],
+  ["R4","support_tickets","ticket_type","REFUND, MISSING_ITEM, LATE_DELIVERY or GENERAL","REJECT","Value outside the rule book"],
+  ["R5","support_tickets","ticket_status","OPEN, PENDING or CLOSED","REJECT","Outside the rule book: ask the client if the CONTRACT should change"],
+  ["R6","support_tickets","created_at","real timestamp YYYY-MM-DDTHH:MM:SSZ","REJECT","An impossible date can't be trusted"],
+  ["R7","support_tickets","order_id","must exist in orders.csv","REJECT","A ticket pointing to an unknown order can't be linked"],
+  ["R8","orders","delivered_date","real date in YYYY-MM-DD","REJECT","Reject the order row AND every ticket linked to it"],
+  ["R9","human_reviews","review_status","PENDING, APPROVED or REJECTED","REJECT","Reject the review row; ask the client about the CONTRACT"],
+  ["H1","orders + issues","delivery date","both files must agree","HUMAN_REVIEW","Both values are valid but disagree; no agreed source of truth"],
+  ["F1","all files","exported_at","exported within 24 hours of the run","WARNING","Data can still be used, but only 'as of' its export time"]
+].map(r=>({rule_id:r[0],file:r[1],field:r[2],condition:r[3],if_broken:r[4],why:r[5]}));
+
+/* ---------- 3. Small engine ---------- */
+function parseCSV(text){
+  const lines=text.trim().split(/\r?\n/), head=lines[0].split(",");
+  return lines.slice(1).map((l,i)=>{const v=l.split(","),o={};head.forEach((h,j)=>o[h]=(v[j]||"").trim());
+    Object.defineProperty(o,"__row",{value:i+1,enumerable:false});return o;});
+}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,"0");}
+function isDate(v){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return false;
+  const [y,m,d]=v.split("-").map(Number),t=new Date(Date.UTC(y,m-1,d));
+  return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d;
+}
+function isTimestamp(v){return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(v||"")&&isDate(v.slice(0,10));}
+
+function landRaw(){
+  const raw={};
+  for(const [name,text] of Object.entries(FILES)){
+    raw[name]=parseCSV(text).map(r=>({...r,source_file:name,source_row:r.__row,row_hash:hash(name+JSON.stringify(r)),run_id:"RUN-"+hash(Object.values(FILES).join("|")).slice(0,6).toUpperCase()}));
+  }
+  return raw;
+}
+
+function validate(raw){
+  const T=raw["support_tickets.csv"],O=raw["orders.csv"],I=raw["issues.csv"],V=raw["human_reviews.csv"];
+  const orderById=new Map(O.map(o=>[o.order_id,o])), issueById=new Map(I.map(i=>[i.ticket_id,i]));
+  const count={};T.forEach(t=>{if(t.ticket_id)count[t.ticket_id]=(count[t.ticket_id]||0)+1;});
+  const rejected=[],fails=new Map();
+  const fail=(t,rule,reason,value)=>{
+    rejected.push({entity:"ticket",key:t.ticket_id||"(blank)",source_row:t.source_row,rule_id:rule,reason,bad_value:value??""});
+    fails.set(t.source_row,(fails.get(t.source_row)||[]).concat(rule));
+  };
+  const badOrders=new Set();
+  O.forEach(o=>{if(!isDate(o.delivered_date)){badOrders.add(o.order_id);
+    rejected.push({entity:"order",key:o.order_id,source_row:o.source_row,rule_id:"R8",reason:"delivered_date is not a real YYYY-MM-DD date",bad_value:o.delivered_date});}});
+  T.forEach(t=>{
+    if(!t.ticket_id) fail(t,"R1","ticket_id is missing; row kept, no ID invented");
+    if(t.ticket_id&&count[t.ticket_id]>1) fail(t,"R2",`ticket_id appears ${count[t.ticket_id]} times; all copies rejected`,t.ticket_id);
+    if(["REFUND","MISSING_ITEM","LATE_DELIVERY"].includes(t.ticket_type)&&!t.order_id) fail(t,"R3",t.ticket_type+" ticket has no order_id");
+    if(!["REFUND","MISSING_ITEM","LATE_DELIVERY","GENERAL"].includes(t.ticket_type)) fail(t,"R4","ticket_type outside the rule book",t.ticket_type);
+    if(!["OPEN","PENDING","CLOSED"].includes(t.ticket_status)) fail(t,"R5","ticket_status outside the rule book; ask client about the contract",t.ticket_status);
+    if(!isTimestamp(t.created_at)) fail(t,"R6","created_at is not a real date/time",t.created_at);
+    if(t.order_id&&!orderById.has(t.order_id)) fail(t,"R7","order_id not found in orders.csv",t.order_id);
+    if(t.order_id&&badOrders.has(t.order_id)) fail(t,"R8",`linked order ${t.order_id} has an invalid delivered_date`,orderById.get(t.order_id).delivered_date);
+  });
+  V.forEach(v=>{if(!["PENDING","APPROVED","REJECTED"].includes(v.review_status))
+    rejected.push({entity:"review",key:v.review_id,source_row:v.source_row,rule_id:"R9",reason:"review_status outside the rule book; ask client about the contract",bad_value:v.review_status});});
+
+  const humanReview=[];
+  T.forEach(t=>{
+    if(fails.has(t.source_row)||!t.order_id)return;
+    const o=orderById.get(t.order_id),i=issueById.get(t.ticket_id);
+    if(o&&i&&i.customer_reported_delivery_date&&o.delivered_date!==i.customer_reported_delivery_date)
+      humanReview.push({ticket_id:t.ticket_id,source_row:t.source_row,rule_id:"H1",orders_csv_says:o.delivered_date,issues_csv_says:i.customer_reported_delivery_date,reason:"Two valid values disagree; a person must decide"});
+  });
+  const held=new Set(humanReview.map(h=>h.source_row));
+
+  const routes=T.map(t=>{
+    const route=fails.has(t.source_row)?"REJECT":held.has(t.source_row)?"HUMAN_REVIEW":"PUBLISH";
+    return {source_row:t.source_row,ticket_id:t.ticket_id||"(blank)",issue_type:(issueById.get(t.ticket_id)||{}).issue_type||"",route,rules:fails.get(t.source_row)?.join(", ")||(route==="HUMAN_REVIEW"?"H1":"none")};
+  });
+  const trustedTickets=T.filter(t=>!fails.has(t.source_row)&&!held.has(t.source_row))
+    .map(t=>({ticket_id:t.ticket_id,order_id:t.order_id,ticket_type:t.ticket_type,ticket_status:t.ticket_status,issue_type:(issueById.get(t.ticket_id)||{}).issue_type,customer_message:t.customer_message,row_hash:t.row_hash}));
+  const pubIds=new Set(trustedTickets.map(t=>t.ticket_id)), badReview=new Set(rejected.filter(r=>r.entity==="review").map(r=>r.key));
+  const trustedReviews=V.filter(v=>pubIds.has(v.ticket_id)&&!badReview.has(v.review_id))
+    .map(v=>({review_id:v.review_id,ticket_id:v.ticket_id,reviewer:v.reviewer,review_status:v.review_status,reviewed_at:v.reviewed_at,row_hash:v.row_hash}));
+  const trustedOrders=O.filter(o=>!badOrders.has(o.order_id)).map(o=>({order_id:o.order_id,restaurant:o.restaurant,delivered_date:o.delivered_date,row_hash:o.row_hash}));
+
+  const freshness=raw["file_manifest.csv"].map(m=>{
+    const age=(Date.parse(RUN_AT)-Date.parse(m.exported_at))/36e5, loaded=raw[m.file_name]?.length??0;
+    return {file:m.file_name,exported_at:m.exported_at,age_hours:age.toFixed(1),freshness:age<=24?"FRESH":"STALE",expected_rows:m.row_count,loaded_rows:loaded,complete:String(loaded)===m.row_count?"OK":"FAIL"};
+  });
+
+  const byType={};
+  trustedTickets.forEach(t=>{byType[t.issue_type]??={issue_type:t.issue_type,trusted_tickets:0,sent_to_human_review:0};byType[t.issue_type].trusted_tickets++;
+    if(trustedReviews.some(v=>v.ticket_id===t.ticket_id))byType[t.issue_type].sent_to_human_review++;});
+  const analysis=Object.values(byType).sort((a,b)=>b.sent_to_human_review-a.sent_to_human_review||b.trusted_tickets-a.trusted_tickets);
+
+  const counts={received:T.length,PUBLISH:routes.filter(r=>r.route==="PUBLISH").length,REJECT:routes.filter(r=>r.route==="REJECT").length,HUMAN_REVIEW:humanReview.length};
+  return {rejected,humanReview,routes,trusted:{trusted_tickets:trustedTickets,trusted_orders:trustedOrders,trusted_human_reviews:trustedReviews},freshness,analysis,counts};
+}
+
+/* Rerun safety: publish the same load twice; key + row_hash must stop duplicates */
+function rerun(result){
+  const store=new Set(), sig=(t,r)=>t+"|"+(r.ticket_id||r.order_id||r.review_id)+"|"+r.row_hash;
+  const publish=()=>{let added=0;for(const [t,rows] of Object.entries(result.trusted))for(const r of rows){const s=sig(t,r);if(!store.has(s)){store.add(s);added++;}}return added;};
+  const first=publish(), second=publish();
+  return {first_run_rows_added:first,second_run_rows_added:second,total_after_two_runs:store.size};
+}
+
+/* ---------- 4. Guided UI ---------- */
+const STEPS=[
+  {name:"Receive files",tab:"files",title:"Start with the files Annapurna actually sent",why:"We can't judge the data until we know what is inside the delivery.",todo:"<b>Do this:</b> receive the five files, then look at each card. What does ONE row mean in each file?",btn:"Receive the 5 files",learn:["An open file isn't automatically trustworthy","Before asking 'how many?', ask 'how many of what?' That's the grain."]},
+  {name:"Preserve raw",tab:"raw",title:"Keep the original evidence",why:"If we fix the files directly, we lose proof of what was received.",todo:"<b>Do this:</b> find the ticket with a blank ticket_id. Note its source_file and source_row. That's how we'll point to it later.",btn:"Next: Preserve raw records",learn:["Preserve first, correct later","source_file + source_row + row_hash + run_id = lineage: where every value came from."]},
+  {name:"Rule book",tab:"rules",title:"Agree the rules before applying them",why:"The pipeline shouldn't invent decisions. Every rule needs a condition AND a route for when it fails.",todo:"<b>Do this:</b> spot the difference between REJECT (value outside the rules) and HUMAN_REVIEW (valid values that disagree).",btn:"Next: Review the rule book",learn:["A check needs a failure route","A rule says what must be true, what happens when it isn't, and why that's safe."]},
+  {name:"Check & route",tab:"routes",title:"Run the checks and route every ticket",why:"Every ticket gets exactly one route: PUBLISH, REJECT or HUMAN_REVIEW. Nothing disappears.",todo:"<b>Do this:</b> find both AE-105 rows, AE-104 (date conflict) and AE-110/111/112 (same order but all kept: different ticket_ids aren't duplicates).",btn:"Next: Run checks & route tickets",learn:["Different problems need different paths","A broken value is rejected; a disagreement goes to a person. REJECT wins if both apply."]},
+  {name:"Publish trusted",tab:"trusted",title:"Publish only the tickets that passed",why:"Trusted tables hold rows that met the rule book. Separate tables keep each grain clear.",todo:"<b>Do this:</b> AE-101 has TWO reviews (RV-1, RV-2). Why must the analysis count tickets with DISTINCT, not review rows?",btn:"Next: Publish trusted tables",learn:["'Trusted' is a bounded word","It means 'met this rule book for this use', not 'every fact is perfect'."]},
+  {name:"Load report",tab:"report",title:"Decide what this load can safely answer",why:"A successful run doesn't make every question safe. Check reconciliation, freshness and rerun safety.",todo:"<b>Do this:</b> read the report top to bottom, then answer the manager: 'Can I use this data?'",btn:"Next: Build the load report",learn:["The question decides the verdict","Fresh tickets support the routing answer. The 52-hour-old review file means: answer only 'as of' its export time."]}
+];
+const TABS=[["files","Source files"],["raw","Raw records"],["rules","Rule book"],["routes","Checks & routes"],["trusted","Trusted tables"],["report","Load report"]];
+const S={stage:0,tab:null,raw:null,result:null,rerun:null};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const PILLS=["route","if_broken","freshness","complete","result"];
+function table(rows,cols){
+  if(!rows.length)return '<div class="empty">No rows.</div>';
+  cols=cols||Object.keys(rows[0]);
+  return `<div class="wrap"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${cols.map(c=>`<td>${PILLS.includes(c)?`<span class="pill ${esc(r[c])}">${esc(r[c])}</span>`:esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+const VIEWS={
+  files(){return `<div class="term"><b>Grain</b> = what one row represents. Get it wrong and you count the same thing twice.</div>
+    <div class="cards">${Object.keys(FILES).map(n=>`<div class="card"><h3>${n}</h3><p><b>One row =</b> ${GRAIN[n][0]}</p><p><b>Keys:</b> ${GRAIN[n][1]}</p><div class="big">${parseCSV(FILES[n]).length}</div><p>rows received</p></div>`).join("")}</div>
+    <div class="callout"><b>Why we still can't count:</b> opening a CSV only proves rows exist. Nothing has been checked yet.</div>`;},
+  raw(){return `<div class="term"><b>Raw records</b> are unchanged copies of every received row, plus lineage columns: <code>source_file</code>, <code>source_row</code>, <code>row_hash</code>, <code>run_id</code>.</div>
+    ${Object.keys(FILES).map(n=>`<h4>${n}: ${S.raw[n].length} rows received = ${S.raw[n].length} rows landed ✓</h4>${table(S.raw[n])}`).join("")}`;},
+  rules(){return `<div class="term"><b>Data contract</b> = the small set of agreed rules the delivery must meet, each with a safe route for failure.</div>${table(RULES)}`;},
+  routes(){const r=S.result;return `<div class="cards">${["PUBLISH","REJECT","HUMAN_REVIEW"].map(k=>`<div class="card"><span class="pill ${k}">${k}</span><div class="big">${r.counts[k]}</div><p>ticket rows</p></div>`).join("")}
+      <div class="card"><span class="pill WARNING">WARNING</span><div class="big">${r.freshness.filter(f=>f.freshness==="STALE").length}</div><p>stale file(s)</p></div></div>
+    <h4>Every ticket row and its route</h4>${table(r.routes)}
+    <h4>Rejected records: kept visible, with reasons</h4>${table(r.rejected)}
+    <h4>Human review queue: both values kept with their source</h4>${table(r.humanReview)}`;},
+  trusted(){return `<div class="term">Only <b>PUBLISH</b> tickets land here. Rejected and held rows stay visible in the previous tab.</div>
+    ${Object.entries(S.result.trusted).map(([n,rows])=>`<h4>${n}: ${rows.length} rows</h4>${table(rows)}`).join("")}`;},
+  report(){const r=S.result,c=r.counts,ok=c.received===c.PUBLISH+c.REJECT+c.HUMAN_REVIEW,stale=r.freshness.filter(f=>f.freshness==="STALE");
+    return `<h4>1. Reconciliation: every row accounted for</h4>${table([{received:c.received,published:c.PUBLISH,rejected:c.REJECT,held_for_review:c.HUMAN_REVIEW,result:ok?"PASS":"FAIL"}])}
+    <h4>2. Freshness & completeness</h4>${table(r.freshness)}
+    <h4>3. Rerun safety (idempotency)</h4>${S.rerun?table([{...S.rerun,result:S.rerun.second_run_rows_added===0?"PASS":"FAIL"}])+'<p>The same load published twice adds <b>zero</b> new rows, because each row is identified by its key + content hash.</p>':""}
+    <h4>4. The answer: complaint types sent to human review</h4>${table(r.analysis)}
+    <div class="callout ${stale.length?"":"good"}"><b>Verdict for the manager:</b> ${!ok?"NO: counts don't reconcile.":stale.length?
+      `YES, WITH A CAVEAT. Use it for the routing question as of ${esc(stale.map(s=>s.file+" exported "+s.exported_at).join(", "))}. Not for claims about today's reviews until a fresh review file arrives.`:"YES. All files fresh and complete."}</div>`;}
+};
+function render(){
+  $("progress").innerHTML=STEPS.map((s,i)=>`<div class="step ${i<S.stage?"done":i===S.stage?"active":""}">${i+1}. ${s.name}</div>`).join("");
+  const g=STEPS[Math.min(S.stage,STEPS.length-1)], done=S.stage>=STEPS.length;
+  $("gStep").textContent=done?"All steps complete":`Step ${S.stage+1} of ${STEPS.length}`;
+  $("gTitle").textContent=done?"Pipeline complete: the answer is explainable":g.title;
+  $("gWhy").textContent=done?"Annapurna now has trusted records, visible exceptions and a clear limit on what the answer supports.":g.why;
+  $("gTodo").innerHTML=done?"<b>Next:</b> compare these numbers with <code>python pipeline.py</code>. Same rules, same result.":g.todo;
+  $("nextBtn").textContent=done?"Done ✓":g.btn; $("nextBtn").disabled=done;
+  const unlocked=S.stage;
+  $("tabs").innerHTML=TABS.map(([id,l],i)=>`<button class="tab ${S.tab===id?"on":""}" data-t="${id}" ${i>=unlocked?"disabled":""}>${l}</button>`).join("");
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render();});
+  if(S.tab){$("view").innerHTML=VIEWS[S.tab]();const l=STEPS[TABS.findIndex(t=>t[0]===S.tab)].learn;
+    $("learn").innerHTML=`<small>Learning checkpoint</small><h3>${l[0]}</h3><p>${l[1]}</p>`;}
+  else $("learn").innerHTML=`<small>Learning checkpoint</small><h3>Begin with the question</h3><p>A pipeline isn't built just to move files. It's built to answer a specific question without hiding uncertainty.</p>`;
+}
+$("nextBtn").onclick=()=>{
+  const step=STEPS[S.stage];
+  if(S.stage===1)S.raw=landRaw();
+  if(S.stage===3)S.result=validate(S.raw);
+  if(S.stage===5)S.rerun=rerun(S.result);
+  S.tab=step.tab; S.stage++; render(); $("view").scrollIntoView({behavior:"smooth",block:"start"});
+};
+$("resetBtn").onclick=()=>{Object.assign(S,{stage:0,tab:null,raw:null,result:null,rerun:null});$("view").innerHTML='<div class="empty">Nothing loaded yet. Press the button above to receive Annapurna\'s files.</div>';render();};
+render();
+</script>
+</body>
+</html>

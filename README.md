@@ -17,6 +17,12 @@ Homework, case studies and practice projects from the Scaler FDE programme.
 
 > Tip: stop the codespace when you're done (**Codespaces → Stop**) so it doesn't use up your free monthly hours.
 
+## Practice console (no setup)
+
+Open `module-01-data-pipelines/annapurna-eats-pipeline/console/index.html` in a browser (in Codespaces:
+right-click → *Open with Live Preview*, or download it and double-click). It walks through the same
+pipeline step by step, like the class's Meridian console, with the sample files built in.
+
 ## Modules
 
 | Module | Topic | Project |
