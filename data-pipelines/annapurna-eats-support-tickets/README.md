@@ -1,13 +1,15 @@
-# FDE Homework – Support Ticket Data Pipeline (Annapurna Eats case study)
+# Annapurna Eats: Support-Ticket Data Pipeline
 
-Rebuilding the Meridian "From Discovery to Decision" pipeline for a **different case study**:
-**Annapurna Eats**, a fictional food-delivery app. Its support team sends some complaint tickets
-to a human reviewer before a refund or reply goes out.
+**Annapurna Eats** is a fictional food-delivery app in Delhi NCR. When a customer complains, a support
+ticket is created. An AI assistant drafts the reply, but some tickets are sent to a **human reviewer**
+before any refund or reply goes out.
 
-**Client request:** *"Prepare a dependable dataset from tonight's support exports. We need to
-know which issue types are most often sent for human review. Don't hide unusable records. Show
-them with the reason. At the end, show what was received, what was published, what was held
-back, and whether the result is safe to use."*
+**Business question (Head of Support):** *"Which complaint types are most often sent to human review?
+If it's mostly one type, we'll fix it at its source instead of hiring more reviewers."*
+
+**Brief:** prepare a dependable dataset from the nightly support exports. Don't hide unusable records;
+show them with the reason. At the end, show what was received, what was published, what was held back,
+and whether the result is safe to use.
 
 ## How to run (no installs needed, Python 3 only)
 
@@ -26,8 +28,7 @@ Run it twice. The counts stay the same (idempotency).
 | `human_reviews.csv` | one review event (a ticket can have many) | `review_id`, `ticket_id` |
 | `file_manifest.csv` | one exported file | export time + expected row count |
 
-Meridian → Annapurna mapping: `case_id → ticket_id`, `case_type RETURN/DAMAGE → REFUND/MISSING_ITEM/LATE_DELIVERY`,
-`GENERAL → GENERAL`, `order delivery_date → delivered_date`.
+The files come from three systems (ticketing, orders, review tool), so they don't always agree.
 
 ## Pipeline layers
 
@@ -83,6 +84,44 @@ CSV files ──► 01 raw_*        land as received (all TEXT, + source_file, s
 
 **Verdict:** *Yes, with a caveat.* Usable for questions stated as of the review file's export
 (27 Nov 22:00 UTC). Not for claims about today's reviews until a fresh review file arrives.
+
+## Interactive walkthrough and Data lab
+
+`console/index.html` (open it in any browser) walks through the same pipeline in 6 steps, using the same rules,
+so it gives the same numbers as the SQL. Its **Data lab** tab lets you feed the pipeline wrong data
+(duplicates, impossible dates, unknown statuses, a renamed column, a manifest that doesn't match) and
+shows which rule catches each one. The console also pauses the whole load if a required column is
+missing or renamed (schema drift).
+
+## Design decisions
+
+- **Reject all copies of a duplicate**, not "keep the first". With identical rows we can't tell which is
+  real, and keeping one would hide that the source system double-wrote.
+- **Never invent an ID.** A ticket with a blank `ticket_id` is rejected with its row number so the source
+  team can find it.
+- **REJECT vs HUMAN_REVIEW.** A value outside the rules is broken and gets rejected. Two *valid* values that disagree
+  (orders vs customer-reported delivery date) need business judgment, so both go to a person with
+  their sources. If both apply, REJECT wins.
+- **A bad order rejects its tickets too.** A ticket can't be trusted if the order it depends on can't.
+- **One grain per table.** Tickets, orders and reviews stay in separate trusted tables. One big joined table
+  would multiply rows (AE-101 has two reviews) and inflate counts.
+- **Idempotent by design.** Each run deletes its own `run_id` before loading, and downstream tables are
+  rebuilt, so rerunning the same files never doubles the numbers.
+- **The verdict is bounded.** A stale file doesn't block the answer; it limits it to "as of" that file's
+  export time.
+
+## Assumptions and open questions for the reviewer
+
+1. Freshness threshold is **24 hours** for every file. Should the review file have a different SLA?
+2. `GENERAL` tickets are allowed without an order. Is that the right contract?
+3. When delivery dates disagree, nobody has named a source of truth yet. Should `orders.csv` own it?
+4. "Sent to human review" = the ticket has at least one valid review row. Should a `PENDING` review count?
+
+## Next steps
+
+- Add the schema-drift check (already in the console) to the SQL pipeline as a step-00 gate.
+- Move the rule book into a `validation_rules.csv` file so rules can change without code changes.
+- Add a second case study using the same pattern.
 
 ## Does this happen in real companies?
 

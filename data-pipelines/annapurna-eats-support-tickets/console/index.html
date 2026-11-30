@@ -75,7 +75,7 @@
 <body>
 <div class="shell">
   <header>
-    <div class="eyebrow">Annapurna Eats · FDE Module 01 · Practice console</div>
+    <div class="eyebrow">Annapurna Eats · Data pipeline project · Interactive walkthrough</div>
     <h1>From Support Tickets to Trusted Data</h1>
     <p>One step at a time: receive the files, keep the evidence, apply the rules, keep problems visible, then decide what the data can answer.</p>
   </header>
@@ -100,7 +100,7 @@
           <li><code>file_manifest.csv</code>: when each file was exported and how many rows it should contain</li>
         </ul>
         <p><b>The catch.</b> The export comes from three different systems (ticketing, orders, review tool). They don't always agree,
-        and nobody has cleaned them. Your job as the FDE: build a path from these files to an answer you can <i>defend</i>,
+        and nobody has cleaned them. The engineer's job: build a path from these files to an answer you can <i>defend</i>,
         where every row is accounted for and every rejected row is still visible with its reason.</p>
         <p><b>Then break it.</b> After the six steps, open the <b>Data lab</b> tab, feed the pipeline wrong data and check that
         the right rule catches it.</p>
@@ -418,7 +418,7 @@ function render(){
   const g=STEPS[Math.min(S.stage,STEPS.length-1)], done=S.stage>=STEPS.length;
   $("gStep").textContent=done?"All steps complete":`Step ${S.stage+1} of ${STEPS.length}`;
   $("gTitle").textContent=done?"Pipeline complete. Now try to break it":g.title;
-  $("gWhy").textContent=done?"Annapurna has trusted records, visible exceptions and a clear limit on what the answer supports. A good FDE then tests the pipeline with bad data.":g.why;
+  $("gWhy").textContent=done?"Annapurna has trusted records, visible exceptions and a clear limit on what the answer supports. A good engineer then tests the pipeline with bad data.":g.why;
   $("gTodo").innerHTML=done?"<b>Next:</b> open the <b>Data lab</b> tab, feed wrong data, and check the right rule catches it. Then compare with <code>python pipeline.py</code>.":g.todo;
   $("nextBtn").textContent=done?"Open the Data lab":g.btn;
   $("tabs").innerHTML=TABS.map(([id,l],i)=>`<button class="tab ${id==="lab"?"lab":""} ${S.tab===id?"on":""}" data-t="${id}" ${id!=="lab"&&i>=S.stage?"disabled":""}>${l}</button>`).join("");

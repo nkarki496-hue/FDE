@@ -1,38 +1,47 @@
-# FDE – Forward Deployed Engineer learning journey (Scaler)
+# Data Engineering Homework & Projects – Neelam Karki
 
-Homework, case studies and practice projects from the Scaler FDE programme.
+Hands-on projects on data pipelines, data quality and SQL, built around realistic business case studies.
+Each project starts from a business question, takes messy source files, and produces an answer that can be
+**traced, explained and defended**: every row accounted for, every rejected row kept visible with its reason.
 
-## Open it in GitHub Codespaces (no local setup on Windows)
+## Projects
 
-1. On this repo's page, click **Code → Codespaces → Create codespace on main**.
-2. Wait about 1–2 minutes. Python 3.12 and `sqlite3` are installed automatically, plus VS Code
-   extensions for SQLite and CSV viewing.
-3. In the terminal:
+| # | Project | Business question | Stack |
+|---|---|---|---|
+| 1 | [Annapurna Eats: support-ticket pipeline](data-pipelines/annapurna-eats-support-tickets/) | Which complaint types are most often sent to human review? | SQL (SQLite), Python, HTML/JS |
+
+## Review it in 2 minutes (no setup)
+
+1. Click **Code → Codespaces → Create codespace on main**. Python 3.12 and SQLite install automatically.
+2. In the terminal:
    ```bash
-   cd module-01-data-pipelines/annapurna-eats-pipeline
+   cd data-pipelines/annapurna-eats-support-tickets
    python pipeline.py
    ```
-4. Open `output/annapurna.db` in the file explorer to browse every table (SQLite Viewer).
-   Or query it from the terminal: `sqlite3 output/annapurna.db "SELECT * FROM rejected_records;"`
+3. Browse the result tables by clicking `output/annapurna.db`, or open `console/index.html` for an
+   interactive step-by-step walkthrough (including a "Data lab" that feeds the pipeline wrong data on purpose).
 
-> Tip: stop the codespace when you're done (**Codespaces → Stop**) so it doesn't use up your free monthly hours.
-
-## Practice console (no setup)
-
-Open `module-01-data-pipelines/annapurna-eats-pipeline/console/index.html` in a browser (in Codespaces:
-right-click → *Open with Live Preview*, or download it and double-click). It walks through the same
-pipeline step by step, like the class's Meridian console, with the sample files built in.
-
-## Modules
-
-| Module | Topic | Project |
-|---|---|---|
-| 01 | Data pipelines: from checked cases to trusted data | [`annapurna-eats-pipeline`](module-01-data-pipelines/annapurna-eats-pipeline/). Meridian's pipeline rebuilt for a food-delivery support case study |
-
-## Pipeline pattern used in every case study
+## The pattern every project follows
 
 ```
-received files → raw (as received) → staging (tidied) → rule book
-   → REJECT (outside rules) / HUMAN_REVIEW (sources disagree) / PUBLISH (trusted)
-   → analysis → load report (reconciliation, freshness, rerun safety, verdict)
+received files → raw (as received) → staging (tidied) → rule book (data contract)
+   → REJECT        value outside the rules           (kept visible, with reason)
+   → HUMAN_REVIEW  valid values that disagree        (both values kept, with source)
+   → PUBLISH       trusted tables
+   → analysis → load report (reconciliation, freshness, completeness, rerun safety, verdict)
 ```
+
+## Repository layout
+
+```
+.devcontainer/          Codespaces setup (Python 3.12 + sqlite3)
+data-pipelines/
+  annapurna-eats-support-tickets/
+    data/               sample source files (synthetic)
+    sql/                pipeline steps 01–06
+    pipeline.py         runner
+    console/            interactive walkthrough + Data lab
+    README.md           problem, rules, results, design decisions
+```
+
+All data in this repository is synthetic and the companies are fictional.
