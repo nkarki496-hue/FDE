@@ -25,7 +25,7 @@ services:
       MYSQL_USER: practice
       MYSQL_PASSWORD: practice
     command:
-      - --secure-file-priv=/seed                         # LOAD DATA may only read from /seed
+      - --secure-file-priv=                              # allow LOAD DATA from the read-only /seed mount (local practice only)
       - --mysql-native-password=ON                       # so every client (Adminer, VS Code, terminal) can log in
       - --authentication-policy=mysql_native_password
     volumes:
