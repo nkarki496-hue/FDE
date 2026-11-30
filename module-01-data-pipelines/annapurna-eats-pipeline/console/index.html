@@ -58,6 +58,17 @@
   .learn h3{margin:3px 0 2px;font-size:15px} .learn p{margin:0}
   h4{margin:16px 0 4px}
   footer{color:var(--muted);font-size:12px;margin-top:20px}
+  .problem details{margin-top:10px;background:#fff;border:1px solid #f0d2bd;border-radius:8px}
+  .problem summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--brand)}
+  .problem details>div{padding:0 14px 12px} .problem li{margin:3px 0}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+  .presets button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:13px;padding:7px 11px}
+  .presets button:hover{border-color:var(--brand);color:var(--brand)}
+  textarea{width:100%;min-height:150px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+  textarea.changed{border-color:var(--brand);background:#fffaf6}
+  .tag{font-size:11px;font-weight:800;color:var(--brand);margin-left:6px}
+  .lab-bar{position:sticky;top:52px;background:#fff;padding:8px 0;z-index:3;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tab.lab{color:var(--brand)}
   @media(max-width:700px){header,main{padding-left:16px;padding-right:16px}.problem{margin:16px}.progress{padding:10px 16px;grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
@@ -72,6 +83,29 @@
     <b class="q">Which complaint types are most often sent to a human reviewer?</b>
     Annapurna Eats sent five export files. Counting straight away would be unsafe: some tickets have missing IDs,
     one is duplicated, some dates are invalid, two files disagree on a date, and the review file is old.
+    <details>
+      <summary>Read the case study</summary>
+      <div>
+        <p><b>The company.</b> Annapurna Eats is a (fictional) food-delivery app in Delhi NCR. When a customer complains, for example
+        cold food, a missing item or a late rider, a support ticket is created. An AI assistant drafts the reply, but some tickets
+        are <b>sent to a human reviewer</b> before any refund or reply goes out.</p>
+        <p><b>The ask from the Head of Support.</b> "Which complaint types are most often sent to human review? If it's mostly one type,
+        we'll fix that upstream (e.g. better packaging or rider training) instead of hiring more reviewers."</p>
+        <p><b>What they sent (nightly export, 30 Nov 2026):</b></p>
+        <ul>
+          <li><code>support_tickets.csv</code>: one row per ticket (ticket_id, order_id, type, status, message)</li>
+          <li><code>orders.csv</code>: one row per order, with the restaurant and delivered_date</li>
+          <li><code>issues.csv</code>: the complaint category (issue_type) for each ticket, plus the delivery date the <i>customer</i> reported</li>
+          <li><code>human_reviews.csv</code>: one row per review event; a ticket can be reviewed by more than one person</li>
+          <li><code>file_manifest.csv</code>: when each file was exported and how many rows it should contain</li>
+        </ul>
+        <p><b>The catch.</b> The export comes from three different systems (ticketing, orders, review tool). They don't always agree,
+        and nobody has cleaned them. Your job as the FDE: build a path from these files to an answer you can <i>defend</i>,
+        where every row is accounted for and every rejected row is still visible with its reason.</p>
+        <p><b>Then break it.</b> After the six steps, open the <b>Data lab</b> tab, feed the pipeline wrong data and check that
+        the right rule catches it.</p>
+      </div>
+    </details>
   </section>
   <div class="progress" id="progress"></div>
   <main>
@@ -94,7 +128,7 @@
 
 <script>
 /* ---------- 1. The five files Annapurna Eats sent (same as ../data/*.csv) ---------- */
-const FILES = {
+const ORIGINAL = {
 "support_tickets.csv":`ticket_id,order_id,created_at,customer_message,ticket_type,ticket_status
 AE-101,ORD-9001,2026-11-28T10:15:00Z,My biryani arrived cold,REFUND,OPEN
 AE-102,ORD-9002,2026-11-28T11:02:00Z,One butter naan was missing,MISSING_ITEM,PENDING
@@ -152,7 +186,16 @@ orders.csv,2026-11-30T02:00:00Z,10
 issues.csv,2026-11-30T02:00:00Z,14
 human_reviews.csv,2026-11-27T22:00:00Z,7`
 };
+let FILES = {...ORIGINAL};          // the Data lab edits this copy, never ORIGINAL
 const RUN_AT = "2026-11-30T02:30:00Z";
+/* Columns each file MUST have. A missing/renamed column = schema drift = PAUSE the load. */
+const SCHEMA = {
+  "support_tickets.csv":["ticket_id","order_id","created_at","customer_message","ticket_type","ticket_status"],
+  "orders.csv":["order_id","restaurant","order_status","delivered_date"],
+  "issues.csv":["ticket_id","issue_type","customer_reported_delivery_date"],
+  "human_reviews.csv":["review_id","ticket_id","reviewer","review_status","reviewed_at"],
+  "file_manifest.csv":["file_name","exported_at","row_count"]
+};
 const GRAIN = {
   "support_tickets.csv":["One support ticket","ticket_id; order_id links to the order"],
   "orders.csv":["One food order","order_id"],
@@ -177,10 +220,22 @@ const RULES = [
 ].map(r=>({rule_id:r[0],file:r[1],field:r[2],condition:r[3],if_broken:r[4],why:r[5]}));
 
 /* ---------- 3. Small engine ---------- */
+function splitLine(l){ // handles "quoted, values" too
+  const out=[];let f="",q=false;
+  for(let i=0;i<l.length;i++){const c=l[i];
+    if(q){if(c==='"'&&l[i+1]==='"'){f+='"';i++;}else if(c==='"')q=false;else f+=c;}
+    else if(c==='"')q=true;else if(c===","){out.push(f);f="";}else f+=c;}
+  out.push(f);return out;
+}
+function headers(text){return splitLine((text||"").trim().split(/\r?\n/)[0]||"").map(h=>h.trim());}
 function parseCSV(text){
-  const lines=text.trim().split(/\r?\n/), head=lines[0].split(",");
-  return lines.slice(1).map((l,i)=>{const v=l.split(","),o={};head.forEach((h,j)=>o[h]=(v[j]||"").trim());
+  const lines=(text||"").trim().split(/\r?\n/).filter(l=>l.trim()!==""), head=headers(text);
+  return lines.slice(1).map((l,i)=>{const v=splitLine(l),o={};head.forEach((h,j)=>o[h]=(v[j]||"").trim());
     Object.defineProperty(o,"__row",{value:i+1,enumerable:false});return o;});
+}
+function schemaCheck(){
+  return Object.keys(SCHEMA).map(n=>{const have=headers(FILES[n]),missing=SCHEMA[n].filter(c=>!have.includes(c)),extra=have.filter(c=>!SCHEMA[n].includes(c));
+    return {file:n,missing_columns:missing.join(", ")||"-",unexpected_columns:extra.join(", ")||"-",result:missing.length?"FAIL":"PASS"};});
 }
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,"0");}
 function isDate(v){
@@ -199,6 +254,8 @@ function landRaw(){
 }
 
 function validate(raw){
+  const schema=schemaCheck();
+  if(schema.some(s=>s.result==="FAIL")) return {paused:true,schema};
   const T=raw["support_tickets.csv"],O=raw["orders.csv"],I=raw["issues.csv"],V=raw["human_reviews.csv"];
   const orderById=new Map(O.map(o=>[o.order_id,o])), issueById=new Map(I.map(i=>[i.ticket_id,i]));
   const count={};T.forEach(t=>{if(t.ticket_id)count[t.ticket_id]=(count[t.ticket_id]||0)+1;});
@@ -254,7 +311,7 @@ function validate(raw){
   const analysis=Object.values(byType).sort((a,b)=>b.sent_to_human_review-a.sent_to_human_review||b.trusted_tickets-a.trusted_tickets);
 
   const counts={received:T.length,PUBLISH:routes.filter(r=>r.route==="PUBLISH").length,REJECT:routes.filter(r=>r.route==="REJECT").length,HUMAN_REVIEW:humanReview.length};
-  return {rejected,humanReview,routes,trusted:{trusted_tickets:trustedTickets,trusted_orders:trustedOrders,trusted_human_reviews:trustedReviews},freshness,analysis,counts};
+  return {paused:false,schema,rejected,humanReview,routes,trusted:{trusted_tickets:trustedTickets,trusted_orders:trustedOrders,trusted_human_reviews:trustedReviews},freshness,analysis,counts};
 }
 
 /* Rerun safety: publish the same load twice; key + row_hash must stop duplicates */
@@ -274,62 +331,111 @@ const STEPS=[
   {name:"Publish trusted",tab:"trusted",title:"Publish only the tickets that passed",why:"Trusted tables hold rows that met the rule book. Separate tables keep each grain clear.",todo:"<b>Do this:</b> AE-101 has TWO reviews (RV-1, RV-2). Why must the analysis count tickets with DISTINCT, not review rows?",btn:"Next: Publish trusted tables",learn:["'Trusted' is a bounded word","It means 'met this rule book for this use', not 'every fact is perfect'."]},
   {name:"Load report",tab:"report",title:"Decide what this load can safely answer",why:"A successful run doesn't make every question safe. Check reconciliation, freshness and rerun safety.",todo:"<b>Do this:</b> read the report top to bottom, then answer the manager: 'Can I use this data?'",btn:"Next: Build the load report",learn:["The question decides the verdict","Fresh tickets support the routing answer. The 52-hour-old review file means: answer only 'as of' its export time."]}
 ];
-const TABS=[["files","Source files"],["raw","Raw records"],["rules","Rule book"],["routes","Checks & routes"],["trusted","Trusted tables"],["report","Load report"]];
-const S={stage:0,tab:null,raw:null,result:null,rerun:null};
+const TABS=[["files","Source files"],["raw","Raw records"],["rules","Rule book"],["routes","Checks & routes"],["trusted","Trusted tables"],["report","Load report"],["lab","Data lab: break it"]];
+const LAB_LEARN=["Test the pipeline with bad data on purpose","A rule you haven't seen fail is a rule you can't trust. For every bad row you feed in, predict which rule should catch it, then check."];
+const S={stage:0,tab:null,raw:null,result:null,rerun:null,labRun:false};
+const BASE=validate(landRaw());   // results on the original files, for "what changed"
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const PILLS=["route","if_broken","freshness","complete","result"];
 function table(rows,cols){
-  if(!rows.length)return '<div class="empty">No rows.</div>';
+  if(!rows||!rows.length)return '<div class="empty">No rows.</div>';
   cols=cols||Object.keys(rows[0]);
   return `<div class="wrap"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${
     rows.map(r=>`<tr>${cols.map(c=>`<td>${PILLS.includes(c)?`<span class="pill ${esc(r[c])}">${esc(r[c])}</span>`:esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
+const edited=()=>Object.keys(ORIGINAL).some(n=>FILES[n]!==ORIGINAL[n]);
+
+/* ---------- Data lab: one-click ways to feed WRONG data ---------- */
+const swap=(file,from,to)=>()=>{FILES[file]=FILES[file].replace(from,to);};
+const addLine=(file,line)=>()=>{FILES[file]=FILES[file].trimEnd()+"\n"+line;};
+const PRESETS=[
+  {label:"Duplicate ticket AE-101",expect:"R2 rejects BOTH AE-101 rows. Bonus: the extra row also breaks the manifest's row count",apply:addLine("support_tickets.csv","AE-101,ORD-9001,2026-11-28T10:15:00Z,My biryani arrived cold,REFUND,OPEN")},
+  {label:"Blank AE-102's order_id",expect:"R3: a MISSING_ITEM ticket needs an order",apply:swap("support_tickets.csv","AE-102,ORD-9002,","AE-102,,")},
+  {label:"New status REOPENED on AE-110",expect:"R5 rejects it; ask the client if the contract should change",apply:swap("support_tickets.csv","Raita was missing,MISSING_ITEM,OPEN","Raita was missing,MISSING_ITEM,REOPENED")},
+  {label:"Impossible date 2026-02-30 on ORD-9008",expect:"R8 rejects the order AND AE-110, AE-111, AE-112",apply:swap("orders.csv","Curry Leaf,DELIVERED,2026-11-29","Curry Leaf,DELIVERED,2026-02-30")},
+  {label:"AE-112 points to unknown order ORD-0000",expect:"R7: order not found",apply:swap("support_tickets.csv","AE-112,ORD-9008","AE-112,ORD-0000")},
+  {label:"Customer gives a different date for AE-101",expect:"H1: goes to HUMAN_REVIEW, not rejected",apply:swap("issues.csv","AE-101,COLD_FOOD,2026-11-28","AE-101,COLD_FOOD,2026-11-27")},
+  {label:"Add a ticket, don't update the manifest",expect:"Completeness FAIL → verdict NO, ask for a re-export",apply:addLine("support_tickets.csv","AE-115,ORD-9001,2026-11-29T12:00:00Z,Extra chutney missing,MISSING_ITEM,OPEN")},
+  {label:"Rename order_id → order_number",expect:"Schema drift → the whole load PAUSES",apply:swap("support_tickets.csv","ticket_id,order_id,","ticket_id,order_number,")},
+  {label:"Send a fresh review export",expect:"No stale files → verdict becomes a clean YES",apply:swap("file_manifest.csv","human_reviews.csv,2026-11-27T22:00:00Z","human_reviews.csv,2026-11-30T01:00:00Z")}
+];
+function runAll(){S.raw=landRaw();S.result=validate(S.raw);S.rerun=S.result.paused?null:rerun(S.result);S.stage=STEPS.length;S.labRun=edited();S.dirty=false;}
+function whatChanged(){
+  const r=S.result; if(!S.labRun||r.paused)return "";
+  const k=x=>x.rule_id+"|"+x.entity+"|"+x.key+"|"+x.source_row, bk=new Set(BASE.rejected.map(k)), bh=new Set(BASE.humanReview.map(h=>h.ticket_id));
+  const newRej=r.rejected.filter(x=>!bk.has(k(x))), newHr=r.humanReview.filter(h=>!bh.has(h.ticket_id));
+  const cmp=["received","PUBLISH","REJECT","HUMAN_REVIEW"].map(m=>({measure:m,original_files:BASE.counts[m],your_files:r.counts[m],change:(r.counts[m]-BASE.counts[m]>0?"+":"")+(r.counts[m]-BASE.counts[m])}));
+  return `<div class="callout"><b>You changed the data.</b> Here is what the pipeline did differently. Did the rule you predicted catch it?</div>
+    ${table(cmp)}<h4>New problems caught by your changes</h4>${newRej.length||newHr.length?table([...newRej.map(x=>({rule_id:x.rule_id,entity:x.entity,key:x.key,source_row:x.source_row,route:"REJECT",reason:x.reason})),...newHr.map(h=>({rule_id:"H1",entity:"ticket",key:h.ticket_id,source_row:h.source_row,route:"HUMAN_REVIEW",reason:h.reason}))]):'<div class="empty">No new rejections. Was your change caught somewhere else (freshness, completeness), or did it slip through?</div>'}`;
+}
+function pausedView(){return `<div class="callout" style="background:#f3edfb;border-color:#d6c6f0"><b>PAUSE_LOAD: schema drift.</b> A required column is missing or renamed. Nothing is routed or published until someone confirms the change with Annapurna and updates the rule book. Guessing the new mapping would be unsafe.</div>${table(S.result.schema)}`;}
+
 const VIEWS={
   files(){return `<div class="term"><b>Grain</b> = what one row represents. Get it wrong and you count the same thing twice.</div>
-    <div class="cards">${Object.keys(FILES).map(n=>`<div class="card"><h3>${n}</h3><p><b>One row =</b> ${GRAIN[n][0]}</p><p><b>Keys:</b> ${GRAIN[n][1]}</p><div class="big">${parseCSV(FILES[n]).length}</div><p>rows received</p></div>`).join("")}</div>
+    <div class="cards">${Object.keys(FILES).map(n=>`<div class="card"><h3>${n}${FILES[n]!==ORIGINAL[n]?'<span class="tag">EDITED</span>':""}</h3><p><b>One row =</b> ${GRAIN[n][0]}</p><p><b>Keys:</b> ${GRAIN[n][1]}</p><div class="big">${parseCSV(FILES[n]).length}</div><p>rows received</p></div>`).join("")}</div>
     <div class="callout"><b>Why we still can't count:</b> opening a CSV only proves rows exist. Nothing has been checked yet.</div>`;},
   raw(){return `<div class="term"><b>Raw records</b> are unchanged copies of every received row, plus lineage columns: <code>source_file</code>, <code>source_row</code>, <code>row_hash</code>, <code>run_id</code>.</div>
     ${Object.keys(FILES).map(n=>`<h4>${n}: ${S.raw[n].length} rows received = ${S.raw[n].length} rows landed ✓</h4>${table(S.raw[n])}`).join("")}`;},
-  rules(){return `<div class="term"><b>Data contract</b> = the small set of agreed rules the delivery must meet, each with a safe route for failure.</div>${table(RULES)}`;},
-  routes(){const r=S.result;return `<div class="cards">${["PUBLISH","REJECT","HUMAN_REVIEW"].map(k=>`<div class="card"><span class="pill ${k}">${k}</span><div class="big">${r.counts[k]}</div><p>ticket rows</p></div>`).join("")}
+  rules(){return `<div class="term"><b>Data contract</b> = the small set of agreed rules the delivery must meet, each with a safe route for failure.
+    Before any rule runs, a <b>schema check</b> confirms every file has its required columns. If not, the whole load pauses.</div>${table(RULES)}`;},
+  routes(){const r=S.result;if(r.paused)return pausedView();return `${whatChanged()}<div class="cards">${["PUBLISH","REJECT","HUMAN_REVIEW"].map(k=>`<div class="card"><span class="pill ${k}">${k}</span><div class="big">${r.counts[k]}</div><p>ticket rows</p></div>`).join("")}
       <div class="card"><span class="pill WARNING">WARNING</span><div class="big">${r.freshness.filter(f=>f.freshness==="STALE").length}</div><p>stale file(s)</p></div></div>
     <h4>Every ticket row and its route</h4>${table(r.routes)}
     <h4>Rejected records: kept visible, with reasons</h4>${table(r.rejected)}
     <h4>Human review queue: both values kept with their source</h4>${table(r.humanReview)}`;},
-  trusted(){return `<div class="term">Only <b>PUBLISH</b> tickets land here. Rejected and held rows stay visible in the previous tab.</div>
+  trusted(){if(S.result.paused)return pausedView();return `<div class="term">Only <b>PUBLISH</b> tickets land here. Rejected and held rows stay visible in the previous tab.</div>
     ${Object.entries(S.result.trusted).map(([n,rows])=>`<h4>${n}: ${rows.length} rows</h4>${table(rows)}`).join("")}`;},
-  report(){const r=S.result,c=r.counts,ok=c.received===c.PUBLISH+c.REJECT+c.HUMAN_REVIEW,stale=r.freshness.filter(f=>f.freshness==="STALE");
+  report(){const r=S.result;
+    if(r.paused)return pausedView()+`<div class="callout"><b>Verdict for the manager:</b> NO. The load is paused for schema drift. Confirm the column change with Annapurna first.</div>`;
+    const c=r.counts,ok=c.received===c.PUBLISH+c.REJECT+c.HUMAN_REVIEW,stale=r.freshness.filter(f=>f.freshness==="STALE"),incomplete=r.freshness.filter(f=>f.complete!=="OK");
+    const verdict=!ok?"NO: counts don't reconcile.":incomplete.length?`NO: ${esc(incomplete.map(f=>f.file).join(", "))} arrived with a different row count than the manifest promised. Ask Annapurna for a re-export.`:
+      stale.length?`YES, WITH A CAVEAT. Use it for the routing question as of ${esc(stale.map(s=>s.file+" exported "+s.exported_at).join(", "))}. Not for claims about today's reviews until a fresh review file arrives.`:"YES. All files fresh and complete, every row accounted for.";
     return `<h4>1. Reconciliation: every row accounted for</h4>${table([{received:c.received,published:c.PUBLISH,rejected:c.REJECT,held_for_review:c.HUMAN_REVIEW,result:ok?"PASS":"FAIL"}])}
     <h4>2. Freshness & completeness</h4>${table(r.freshness)}
     <h4>3. Rerun safety (idempotency)</h4>${S.rerun?table([{...S.rerun,result:S.rerun.second_run_rows_added===0?"PASS":"FAIL"}])+'<p>The same load published twice adds <b>zero</b> new rows, because each row is identified by its key + content hash.</p>':""}
     <h4>4. The answer: complaint types sent to human review</h4>${table(r.analysis)}
-    <div class="callout ${stale.length?"":"good"}"><b>Verdict for the manager:</b> ${!ok?"NO: counts don't reconcile.":stale.length?
-      `YES, WITH A CAVEAT. Use it for the routing question as of ${esc(stale.map(s=>s.file+" exported "+s.exported_at).join(", "))}. Not for claims about today's reviews until a fresh review file arrives.`:"YES. All files fresh and complete."}</div>`;}
+    <div class="callout ${!stale.length&&!incomplete.length&&ok?"good":""}"><b>Verdict for the manager:</b> ${verdict}</div>`;},
+  lab(){return `<div class="term"><b>How to use the lab:</b> 1) pick a "break it" button or edit any file by hand. 2) <b>Predict</b> which rule should catch it.
+      3) Press <b>Run pipeline on this data</b>. 4) Read "what changed". Buttons stack, so restore the originals to start clean.</div>
+    <div class="lab-bar"><button id="runLab">Run pipeline on this data</button><button id="restore" class="ghost" style="margin-left:0">Restore original files</button>
+      <span style="color:var(--muted);font-size:13px">${S.dirty?"Files edited, not yet run: press Run":edited()?"Your edited files have been run. See Checks & routes and Load report":"Files are the originals"}</span></div>
+    <h4>One-click wrong data</h4>
+    <div class="wrap"><table><thead><tr><th>Break it</th><th>What should happen</th></tr></thead><tbody>
+      ${PRESETS.map((p,i)=>`<tr><td><div class="presets" style="margin:0"><button data-p="${i}">${esc(p.label)}</button></div></td><td>${esc(p.expect)}</td></tr>`).join("")}</tbody></table></div>
+    <h4>Or edit the files yourself</h4>
+    ${Object.keys(FILES).map(n=>`<p style="margin:10px 0 4px"><b>${n}</b>${FILES[n]!==ORIGINAL[n]?'<span class="tag">EDITED</span>':""}</p><textarea data-f="${n}" class="${FILES[n]!==ORIGINAL[n]?"changed":""}" spellcheck="false">${esc(FILES[n])}</textarea>`).join("")}`;}
 };
+function bindLab(){
+  if(S.tab!=="lab")return;
+  document.querySelectorAll("textarea[data-f]").forEach(t=>t.oninput=()=>{FILES[t.dataset.f]=t.value;S.dirty=true;t.classList.toggle("changed",t.value!==ORIGINAL[t.dataset.f]);});
+  document.querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{PRESETS[b.dataset.p].apply();S.dirty=true;render();});
+  $("runLab").onclick=()=>{runAll();S.tab="routes";render();$("view").scrollIntoView({behavior:"smooth",block:"start"});};
+  $("restore").onclick=()=>{FILES={...ORIGINAL};S.labRun=false;S.dirty=false;render();};
+}
 function render(){
   $("progress").innerHTML=STEPS.map((s,i)=>`<div class="step ${i<S.stage?"done":i===S.stage?"active":""}">${i+1}. ${s.name}</div>`).join("");
   const g=STEPS[Math.min(S.stage,STEPS.length-1)], done=S.stage>=STEPS.length;
   $("gStep").textContent=done?"All steps complete":`Step ${S.stage+1} of ${STEPS.length}`;
-  $("gTitle").textContent=done?"Pipeline complete: the answer is explainable":g.title;
-  $("gWhy").textContent=done?"Annapurna now has trusted records, visible exceptions and a clear limit on what the answer supports.":g.why;
-  $("gTodo").innerHTML=done?"<b>Next:</b> compare these numbers with <code>python pipeline.py</code>. Same rules, same result.":g.todo;
-  $("nextBtn").textContent=done?"Done ✓":g.btn; $("nextBtn").disabled=done;
-  const unlocked=S.stage;
-  $("tabs").innerHTML=TABS.map(([id,l],i)=>`<button class="tab ${S.tab===id?"on":""}" data-t="${id}" ${i>=unlocked?"disabled":""}>${l}</button>`).join("");
+  $("gTitle").textContent=done?"Pipeline complete. Now try to break it":g.title;
+  $("gWhy").textContent=done?"Annapurna has trusted records, visible exceptions and a clear limit on what the answer supports. A good FDE then tests the pipeline with bad data.":g.why;
+  $("gTodo").innerHTML=done?"<b>Next:</b> open the <b>Data lab</b> tab, feed wrong data, and check the right rule catches it. Then compare with <code>python pipeline.py</code>.":g.todo;
+  $("nextBtn").textContent=done?"Open the Data lab":g.btn;
+  $("tabs").innerHTML=TABS.map(([id,l],i)=>`<button class="tab ${id==="lab"?"lab":""} ${S.tab===id?"on":""}" data-t="${id}" ${id!=="lab"&&i>=S.stage?"disabled":""}>${l}</button>`).join("");
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render();});
-  if(S.tab){$("view").innerHTML=VIEWS[S.tab]();const l=STEPS[TABS.findIndex(t=>t[0]===S.tab)].learn;
-    $("learn").innerHTML=`<small>Learning checkpoint</small><h3>${l[0]}</h3><p>${l[1]}</p>`;}
-  else $("learn").innerHTML=`<small>Learning checkpoint</small><h3>Begin with the question</h3><p>A pipeline isn't built just to move files. It's built to answer a specific question without hiding uncertainty.</p>`;
+  if(S.tab){$("view").innerHTML=VIEWS[S.tab]();const l=S.tab==="lab"?LAB_LEARN:STEPS[TABS.findIndex(t=>t[0]===S.tab)].learn;
+    $("learn").innerHTML=`<small>Learning checkpoint</small><h3>${l[0]}</h3><p>${l[1]}</p>`;bindLab();}
+  else $("learn").innerHTML=`<small>Learning checkpoint</small><h3>Begin with the question</h3><p>A pipeline isn't built just to move files. It's built to answer a specific question without hiding uncertainty. Open "Read the case study" above first.</p>`;
 }
 $("nextBtn").onclick=()=>{
+  if(S.stage>=STEPS.length){S.tab="lab";render();$("view").scrollIntoView({behavior:"smooth",block:"start"});return;}
   const step=STEPS[S.stage];
   if(S.stage===1)S.raw=landRaw();
-  if(S.stage===3)S.result=validate(S.raw);
-  if(S.stage===5)S.rerun=rerun(S.result);
+  if(S.stage===3){S.result=validate(S.raw);S.labRun=edited();}
+  if(S.stage===5&&!S.result.paused)S.rerun=rerun(S.result);
   S.tab=step.tab; S.stage++; render(); $("view").scrollIntoView({behavior:"smooth",block:"start"});
 };
-$("resetBtn").onclick=()=>{Object.assign(S,{stage:0,tab:null,raw:null,result:null,rerun:null});$("view").innerHTML='<div class="empty">Nothing loaded yet. Press the button above to receive Annapurna\'s files.</div>';render();};
+$("resetBtn").onclick=()=>{FILES={...ORIGINAL};Object.assign(S,{stage:0,tab:null,raw:null,result:null,rerun:null,labRun:false});$("view").innerHTML='<div class="empty">Nothing loaded yet. Press the button above to receive Annapurna\'s files.</div>';render();};
 render();
 </script>
 </body>
