@@ -1,0 +1,17 @@
+ticket_id,order_id,created_at,customer_message,ticket_type,ticket_status
+AE-101,ORD-9001,2026-11-28T10:15:00Z,My biryani arrived cold,REFUND,OPEN
+AE-102,ORD-9002,2026-11-28T11:02:00Z,One butter naan was missing,MISSING_ITEM,PENDING
+AE-103,,2026-11-28T11:40:00Z,Do you deliver to Gurugram Sector 56?,GENERAL,CLOSED
+AE-104,ORD-9003,2026-11-28T12:30:00Z,Rider was 50 minutes late,LATE_DELIVERY,OPEN
+AE-105,ORD-9004,2026-11-28T13:05:00Z,Got paneer instead of chicken,REFUND,PENDING
+AE-105,ORD-9004,2026-11-28T13:05:00Z,Got paneer instead of chicken,REFUND,PENDING
+,ORD-9005,2026-11-28T14:20:00Z,Dessert box was crushed,REFUND,OPEN
+AE-106,,2026-11-28T15:00:00Z,I want my money back for yesterday's order,REFUND,OPEN
+AE-107,ORD-9006,2026-11-28T15:45:00Z,Still waiting for my refund,REFUND,ESCALATED
+AE-108,ORD-9007,2026-11-29T09:10:00Z,Order marked delivered but never came,MISSING_ITEM,OPEN
+AE-109,ORD-9999,2026-11-29T09:30:00Z,Fries were soggy,REFUND,OPEN
+AE-110,ORD-9008,2026-11-29T10:00:00Z,Raita was missing,MISSING_ITEM,OPEN
+AE-111,ORD-9008,2026-11-29T10:05:00Z,Curry spilled inside the bag,REFUND,PENDING
+AE-112,ORD-9008,2026-11-29T10:07:00Z,Rider was rude at the gate,GENERAL,OPEN
+AE-113,ORD-9009,2026-11-29T11:15:00Z,Late by 40 minutes and food was cold,LATE_DELIVERY,PENDING
+AE-114,ORD-9010,2026-11-31T09:00:00Z,I was charged twice,REFUND,OPEN
