@@ -20,3 +20,32 @@ jobs:
         run: python pipeline.py
       - name: Run the tests (expected counts, every rule, rerun safety, wrong data)
         run: python -m unittest discover -s tests -v
+
+  mysql-practice-db:
+    # Starts the SAME MySQL service the codespace uses and proves the database loads.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start MySQL from the devcontainer compose file
+        run: docker compose -p ci -f .devcontainer/docker-compose.yml up -d mysql
+      - name: Wait until MySQL is healthy (first start loads the data)
+        run: |
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ci-mysql-1)" = healthy ] && exit 0
+            sleep 5
+          done
+          docker compose -p ci -f .devcontainer/docker-compose.yml logs mysql; exit 1
+      - name: Check row counts (as the practice user, with the same client Codespaces uses)
+        run: |
+          q() { docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice annapurna -N -e "$1"; }
+          test "$(q 'SELECT COUNT(*) FROM orders')" = 9000
+          test "$(q 'SELECT COUNT(*) FROM support_tickets')" = 12000
+          test "$(q 'SELECT COUNT(*) FROM issue_records')" = 12000
+          test "$(q 'SELECT COUNT(*) FROM human_reviews')" = 5760
+          test "$(q 'SELECT COUNT(*) FROM support_tickets WHERE order_id IS NULL')" -gt 0
+          q "SELECT issue_type, COUNT(*) FROM issue_records GROUP BY issue_type HAVING COUNT(*) > 2500"
+      - name: Check reset.sh path (drop, recreate, reload as root)
+        run: |
+          docker run --rm --network ci_default -v "$PWD/databases/annapurna-mysql:/db:ro" mariadb:10.11 \
+            sh -c 'mariadb -h mysql -uroot -prootpass < /db/init/01_schema.sql && mariadb -h mysql -uroot -prootpass annapurna < /db/init/02_load_data.sql'
+          test "$(docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice annapurna -N -e 'SELECT COUNT(*) FROM human_reviews')" = 5760

@@ -1,0 +1,50 @@
+# Codespaces / Dev Container services.
+# Everything here starts automatically when the codespace starts. No `docker run` by hand.
+#
+#   app      your VS Code terminal (Python, sqlite3, mysql client)
+#   mysql    MySQL 8.4 with the Annapurna Eats practice database
+#   adminer  SQL tool in the browser (like MySQL Workbench), forwarded on port 8080
+#
+# Local development only. These passwords are not secrets.
+
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/python:3.12
+    command: sleep infinity
+    volumes:
+      - ../..:/workspaces:cached
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: annapurna
+      MYSQL_USER: practice
+      MYSQL_PASSWORD: practice
+    command:
+      - --secure-file-priv=/seed                         # LOAD DATA may only read from /seed
+      - --mysql-native-password=ON                       # so every client (Adminer, VS Code, terminal) can log in
+      - --authentication-policy=mysql_native_password
+    volumes:
+      - mysql-data:/var/lib/mysql                        # data survives codespace stop/start
+      - ../databases/annapurna-mysql/init:/docker-entrypoint-initdb.d:ro   # runs once, on first start
+      - ../databases/annapurna-mysql/seed:/seed:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  adminer:
+    image: adminer:4.8.1
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql
+    depends_on:
+      - mysql
+
+volumes:
+  mysql-data:
