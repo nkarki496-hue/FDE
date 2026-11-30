@@ -4,7 +4,7 @@
 issue records, human reviews and validation rules) becomes a connected MySQL 8 database. The database
 is then evolved in stages: a normalised model, transactions, performance, and security.
 
-The SQL files that build it live in [`sql/`](sql/). Each one is added as the work reaches that stage.
+The SQL files that build it (`00_…sql` to `08_…sql`) live in this folder. Each one is added as the work reaches that stage.
 
 ## 1. Open the MySQL workspace
 
@@ -25,7 +25,7 @@ mysql -e "SELECT VERSION();"
 
 ## 2. Build the database, stage by stage
 
-Run each stage after adding its file(s) to `sql/`, and wait for it to finish before the next:
+Run each stage after adding its file(s) to this folder, and wait for it to finish before the next:
 
 | Stage | Command | Files | Result |
 |---|---|---|---|

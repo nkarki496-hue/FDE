@@ -38,9 +38,10 @@ jobs:
             sleep 5
           done
           $COMPOSE logs mysql; exit 1
-      - name: Write stand-in pack files (not committed)
-        working-directory: databases/meridian-retail-mysql/sql
+      - name: Write stand-in pack files for every stage (not committed)
+        shell: bash
         run: |
+          mkdir -p /tmp/pack && cp databases/meridian-retail-mysql/run_pack.sh /tmp/pack/ && cd /tmp/pack
           cat > 00_t.sql <<'SQL'
           DROP DATABASE IF EXISTS meridian_retail;
           CREATE DATABASE meridian_retail CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -94,12 +95,12 @@ jobs:
           USE meridian_retail;
           SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM audit_log) AS audits;
           SQL
-      - name: Run all stages with run_pack.sh (same mysql client as the codespace)
+      - name: Run all stages on the stand-in files (same mysql client as the codespace)
         run: |
-          docker run --rm --network ci_default -v "$PWD:/w" -w /w mariadb:10.11 \
-            bash -c 'ln -sf "$(command -v mariadb)" /usr/local/bin/mysql; bash databases/meridian-retail-mysql/run_pack.sh all' | tee run.log
+          docker run --rm --network ci_default -v /tmp/pack:/p mariadb:10.11 \
+            bash -c 'ln -sf "$(command -v mariadb)" /usr/local/bin/mysql; bash /p/run_pack.sh all' | tee run.log
           grep -q "Done: all" run.log
-      - name: Check the results
+      - name: Check the stand-in results
         run: |
           q() { docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -uroot -prootpass -N meridian_retail -e "$1"; }
           test "$(q 'SELECT COUNT(*) FROM orders')" = 20000
@@ -107,3 +108,16 @@ jobs:
           test "$(q 'SELECT COUNT(*) FROM audit_log')" = 1
           q "SHOW GRANTS FOR meridian_reader" | grep -q "SELECT ON"
           ! grep -q "05_t" run.log
+      - name: Run the REAL base stage (00, 01, 02) if those files are in the repo
+        run: |
+          ls databases/meridian-retail-mysql/00_*.sql >/dev/null 2>&1 || { echo "no pack files yet"; exit 0; }
+          docker run --rm --network ci_default -v "$PWD:/w" -w /w mariadb:10.11 \
+            bash -c 'ln -sf "$(command -v mariadb)" /usr/local/bin/mysql; bash databases/meridian-retail-mysql/run_pack.sh base' | tee base.log
+          grep -q "Done: base" base.log
+          q() { docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -uroot -prootpass -N meridian_retail -e "$1"; }
+          echo "orders=$(q 'SELECT COUNT(*) FROM orders') cases=$(q 'SELECT COUNT(*) FROM support_cases') issues=$(q 'SELECT COUNT(*) FROM issue_records') reviews=$(q 'SELECT COUNT(*) FROM human_reviews') rules=$(q 'SELECT COUNT(*) FROM validation_rules')"
+          test "$(q 'SELECT COUNT(*) FROM orders')" = 20000
+          test "$(q 'SELECT COUNT(*) FROM support_cases')" = 25000
+          test "$(q 'SELECT COUNT(*) FROM issue_records')" = 25000
+          test "$(q 'SELECT COUNT(*) FROM human_reviews')" = 10000
+          test "$(q 'SELECT COUNT(*) FROM validation_rules')" = 12

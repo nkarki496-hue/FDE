@@ -101,7 +101,7 @@ data-pipelines/
     console/     interactive walkthrough + Data lab (also the live demo)
 databases/
   meridian-retail-mysql/
-    sql/         the SQL files, added stage by stage
+    00_…08_*.sql the SQL files, added stage by stage
     run_pack.sh  runs them in order, one connection per file
 docs/            screenshots
 ```

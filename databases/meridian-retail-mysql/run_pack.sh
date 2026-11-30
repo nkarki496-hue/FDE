@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the Meridian Retail MySQL dataset pack in its required order.
 #
-# Put the pack's .sql files in databases/meridian-retail-mysql/sql/ and run one stage
+# Put the pack's .sql files in databases/meridian-retail-mysql/ (next to this script) and run one stage
 # at a time. Each stage needs the ones before it:
 #
 #    bash databases/meridian-retail-mysql/run_pack.sh base          # 00, 01, 02  five connected tables + verify
@@ -19,7 +19,7 @@
 # before the next starts, like running a whole file in one MySQL Workbench tab, so
 # DELIMITER blocks work. Runs as root, because the security stage needs CREATE ROLE / GRANT.
 set -euo pipefail
-PACK="$(cd "$(dirname "$0")" && pwd)/sql"
+PACK="$(cd "$(dirname "$0")" && pwd)"   # the .sql files sit next to this script
 MYSQL=(mysql -h mysql -uroot -prootpass --default-character-set=utf8mb4 --table)
 
 declare -A STAGE=(
@@ -36,7 +36,7 @@ run_prefix() {
   local prefix=$1 file
   file=$(ls "$PACK"/"${prefix}"_*.sql 2>/dev/null | head -n 1 || true)
   if [[ -z "$file" ]]; then
-    echo "!! No file starting with ${prefix}_ in $PACK. Add that .sql file to the sql/ folder first." >&2
+    echo "!! No file starting with ${prefix}_ in $PACK. Upload that .sql file to databases/meridian-retail-mysql/ first." >&2
     exit 1
   fi
   echo
