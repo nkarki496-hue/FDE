@@ -14,9 +14,11 @@ and whether the result is safe to use.
 ## How to run (no installs needed, Python 3 only)
 
 ```bash
-python pipeline.py
+python pipeline.py                         # results printed + written to output/
+python -m unittest discover -s tests -v    # 12 tests
 ```
-Run it twice. The counts stay the same (idempotency).
+Run the pipeline twice and the counts stay the same (idempotency). The tests prove this, along with every rule
+and the wrong-data cases. They run automatically on every push through GitHub Actions.
 
 ## The five files received
 
@@ -33,7 +35,8 @@ The files come from three systems (ticketing, orders, review tool), so they don'
 ## Pipeline layers
 
 ```
-CSV files ──► 01 raw_*        land as received (all TEXT, + source_file, source_row, run_id)
+CSV files ──► 00 schema gate  required columns present? if not → PAUSE_LOAD, nothing loaded
+          ──► 01 raw_*        land as received (all TEXT, + source_file, source_row, run_id)
           ──► 02 stg_*        trim / NULL-ify / upper-case; nothing dropped
           ──► 03 rule book    ─► rejected_records    (value outside rule book)
                               ─► human_review_queue  (valid values, sources disagree)
@@ -93,6 +96,18 @@ so it gives the same numbers as the SQL. Its **Data lab** tab lets you feed the 
 shows which rule catches each one. The console also pauses the whole load if a required column is
 missing or renamed (schema drift).
 
+## Tests
+
+`tests/test_pipeline.py` runs the real pipeline against a temporary copy of the data:
+
+| Area | What is proven |
+|---|---|
+| Reconciliation | 16 received = 7 published + 8 rejected + 1 held |
+| Rule book | each planted problem is caught by exactly the expected rule |
+| Grain | duplicates reject all copies; three tickets on one order are *not* duplicates; AE-101's two reviews count once |
+| Rerun safety | running twice leaves 16 raw rows and 7 published, not 32 and 14 |
+| Wrong data | impossible date, unknown status, manifest row-count mismatch, renamed column (pauses the load) |
+
 ## Design decisions
 
 - **Reject all copies of a duplicate**, not "keep the first". With identical rows we can't tell which is
@@ -119,7 +134,6 @@ missing or renamed (schema drift).
 
 ## Next steps
 
-- Add the schema-drift check (already in the console) to the SQL pipeline as a step-00 gate.
 - Move the rule book into a `validation_rules.csv` file so rules can change without code changes.
 - Add a second case study using the same pattern.
 

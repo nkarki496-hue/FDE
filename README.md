@@ -1,49 +1,89 @@
 # Data Pipeline Projects
 
-Hands-on projects on data pipelines, data quality and SQL, built around realistic business case studies.
-Each project starts from a business question, takes messy source files, and produces an answer that can be
-**traced, explained and defended**: every row accounted for, every rejected row kept visible with its reason.
+[![tests](https://github.com/nkarki496-hue/FDE/actions/workflows/tests.yml/badge.svg)](https://github.com/nkarki496-hue/FDE/actions/workflows/tests.yml)
+[![live demo](https://img.shields.io/badge/live%20demo-open-b4531d)](https://nkarki496-hue.github.io/FDE/)
+![SQL](https://img.shields.io/badge/SQL-SQLite-003B57?logo=sqlite&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
-**Live demo:** https://nkarki496-hue.github.io/FDE/ (interactive pipeline walkthrough, runs in the browser)
+Data pipelines that take messy source files and produce answers that are **traced, explained and
+defensible**: every row accounted for, every rejected row still visible with its reason, and a clear
+statement of what the result can and cannot be used for.
+
+**▶ Live demo:** [nkarki496-hue.github.io/FDE](https://nkarki496-hue.github.io/FDE/), an interactive
+walkthrough that runs in the browser, including a *Data lab* that feeds the pipeline wrong data on purpose.
+
+---
 
 ## Projects
 
-| # | Project | Business question | Stack |
-|---|---|---|---|
-| 1 | [Annapurna Eats: support-ticket pipeline](data-pipelines/annapurna-eats-support-tickets/) | Which complaint types are most often sent to human review? | SQL (SQLite), Python, HTML/JS |
+| Project | Business question | Highlights |
+|---|---|---|
+| [**Annapurna Eats: support tickets**](data-pipelines/annapurna-eats-support-tickets/) | Which complaint types are most often sent to human review? | 10-rule data contract · REJECT vs HUMAN_REVIEW routing · freshness & completeness checks · schema-drift gate · idempotent reruns · 12 automated tests |
 
-## Review it in 2 minutes (no setup)
+## How every pipeline works
 
-1. Click **Code → Codespaces → Create codespace on main**. Python 3.12 and SQLite install automatically.
-2. In the terminal:
-   ```bash
-   cd data-pipelines/annapurna-eats-support-tickets
-   python pipeline.py
-   ```
-3. Browse the result tables by clicking `output/annapurna.db`, or open `console/index.html` for an
-   interactive step-by-step walkthrough (including a "Data lab" that feeds the pipeline wrong data on purpose).
-
-## The pattern every project follows
-
+```mermaid
+flowchart LR
+    A[Source files] --> G{Schema gate}
+    G -- column missing / renamed --> P[PAUSE load]
+    G --> R[Raw<br/>as received + lineage]
+    R --> S[Staging<br/>tidied, nothing dropped]
+    S --> B{Rule book}
+    B -- value outside the rules --> X[Rejected records<br/>kept with reason]
+    B -- valid values disagree --> H[Human review queue<br/>both values + source]
+    B -- passed --> T[Trusted tables]
+    T --> Q[Analysis]
+    X & H & Q --> L[Load report<br/>reconciliation · freshness · verdict]
 ```
-received files → raw (as received) → staging (tidied) → rule book (data contract)
-   → REJECT        value outside the rules           (kept visible, with reason)
-   → HUMAN_REVIEW  valid values that disagree        (both values kept, with source)
-   → PUBLISH       trusted tables
-   → analysis → load report (reconciliation, freshness, completeness, rerun safety, verdict)
+
+## Results at a glance (Annapurna Eats)
+
+| Received | Published | Rejected | Held for human review | Reconciles? |
+|---:|---:|---:|---:|:---:|
+| 16 | 7 | 8 | 1 | ✅ |
+
+**Answer:** MISSING_ITEM complaints are sent to human review most often.
+**Verdict:** usable *with a caveat*. The review export was 52 hours old, so the answer holds as of that
+export, not for today's reviews.
+
+<p align="center"><img src="docs/load-report.png" width="760" alt="Load report: reconciliation, freshness, rerun safety, answer and verdict"></p>
+
+<details>
+<summary><b>More screenshots</b></summary>
+
+**Every ticket gets exactly one route, and nothing disappears**
+<img src="docs/checks-and-routes.png" width="760" alt="Checks and routes">
+
+**Data lab: break the data, see which rule catches it**
+<img src="docs/data-lab.png" width="760" alt="Data lab showing an impossible date rejecting an order and its three tickets">
+</details>
+
+## Run it yourself
+
+**In the browser, no setup:** click **Code → Codespaces → Create codespace on main**, then:
+
+```bash
+cd data-pipelines/annapurna-eats-support-tickets
+python pipeline.py                         # run the pipeline, results in output/
+python -m unittest discover -s tests -v    # 12 tests
 ```
+
+**Locally:** only Python 3 is needed (SQLite is built in). Same commands.
 
 ## Repository layout
 
 ```
-.devcontainer/          Codespaces setup (Python 3.12 + sqlite3)
+.devcontainer/                  Codespaces setup (Python 3.12 + sqlite3)
+.github/workflows/tests.yml     runs the pipeline + tests on every push
 data-pipelines/
   annapurna-eats-support-tickets/
-    data/               sample source files (synthetic)
-    sql/                pipeline steps 01–06
-    pipeline.py         runner
-    console/            interactive walkthrough + Data lab
-    README.md           problem, rules, results, design decisions
+    data/        source files (synthetic)
+    sql/         pipeline steps 01–06
+    pipeline.py  runner (with the schema gate)
+    tests/       automated tests
+    output/      committed results (CSV tables + run report)
+    console/     interactive walkthrough + Data lab (also the live demo)
+docs/            screenshots
 ```
 
-All data in this repository is synthetic and the companies are fictional.
+All data is synthetic and the companies are fictional.

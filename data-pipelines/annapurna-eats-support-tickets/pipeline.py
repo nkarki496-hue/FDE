@@ -24,6 +24,34 @@ FILES = {
 }
 
 
+# Step 00 - schema gate. A missing or renamed column is schema drift:
+# PAUSE the whole load instead of guessing a mapping.
+REQUIRED_COLUMNS = {
+    "file_manifest.csv":   ["file_name", "exported_at", "row_count"],
+    "support_tickets.csv": ["ticket_id", "order_id", "created_at", "customer_message",
+                            "ticket_type", "ticket_status"],
+    "orders.csv":          ["order_id", "restaurant", "order_status", "delivered_date"],
+    "issues.csv":          ["ticket_id", "issue_type", "customer_reported_delivery_date"],
+    "human_reviews.csv":   ["review_id", "ticket_id", "reviewer", "review_status", "reviewed_at"],
+}
+
+
+def check_schema(data_dir):
+    """Return a list of problems; an empty list means every file has its required columns."""
+    problems = []
+    for file_name, required in REQUIRED_COLUMNS.items():
+        path = data_dir / file_name
+        if not path.exists():
+            problems.append((file_name, "file is missing"))
+            continue
+        with open(path, newline="", encoding="utf-8") as fh:
+            header = [h.strip() for h in next(csv.reader(fh), [])]
+        missing = [c for c in required if c not in header]
+        if missing:
+            problems.append((file_name, "missing column(s): " + ", ".join(missing)))
+    return problems
+
+
 def run_sql_file(con, path):
     con.executescript(path.read_text())
 
@@ -71,6 +99,14 @@ def main():
     args = ap.parse_args()
     args.db.parent.mkdir(parents=True, exist_ok=True)
 
+    problems = check_schema(args.data_dir)
+    if problems:
+        print("\n=== PAUSE_LOAD: schema drift - nothing was loaded or published ===")
+        for file_name, problem in problems:
+            print(f"  {file_name}: {problem}")
+        print("Confirm the change with the source team, then update REQUIRED_COLUMNS and the rule book.")
+        return 2
+
     con = sqlite3.connect(args.db)
     sql_dir = HERE / "sql"
 
@@ -100,7 +136,8 @@ def main():
               "report_file_health", "report_rejections_by_rule", "report_verdict"]:
         export_csv(con, t, out_dir)
     con.close()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
