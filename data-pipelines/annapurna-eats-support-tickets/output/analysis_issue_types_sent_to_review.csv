@@ -1,0 +1,6 @@
+issue_type,trusted_tickets,sent_to_human_review,pct_sent_to_review
+MISSING_ITEM,2,2,100.0
+COLD_FOOD,1,1,100.0
+SPILLAGE,1,1,100.0
+OTHER,2,0,0.0
+LATE,1,0,0.0

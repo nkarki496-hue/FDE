@@ -1,0 +1,8 @@
+run_id,ticket_id,order_id,created_at,customer_message,ticket_type,ticket_status,issue_type
+2026-11-30-nightly,AE-101,ORD-9001,2026-11-28T10:15:00Z,My biryani arrived cold,REFUND,OPEN,COLD_FOOD
+2026-11-30-nightly,AE-102,ORD-9002,2026-11-28T11:02:00Z,One butter naan was missing,MISSING_ITEM,PENDING,MISSING_ITEM
+2026-11-30-nightly,AE-103,,2026-11-28T11:40:00Z,Do you deliver to Gurugram Sector 56?,GENERAL,CLOSED,OTHER
+2026-11-30-nightly,AE-110,ORD-9008,2026-11-29T10:00:00Z,Raita was missing,MISSING_ITEM,OPEN,MISSING_ITEM
+2026-11-30-nightly,AE-111,ORD-9008,2026-11-29T10:05:00Z,Curry spilled inside the bag,REFUND,PENDING,SPILLAGE
+2026-11-30-nightly,AE-112,ORD-9008,2026-11-29T10:07:00Z,Rider was rude at the gate,GENERAL,OPEN,OTHER
+2026-11-30-nightly,AE-113,ORD-9009,2026-11-29T11:15:00Z,Late by 40 minutes and food was cold,LATE_DELIVERY,PENDING,LATE

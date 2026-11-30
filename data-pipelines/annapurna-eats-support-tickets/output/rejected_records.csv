@@ -1,0 +1,11 @@
+run_id,entity,record_key,source_file,source_row,rule_id,reason,bad_value
+2026-11-30-nightly,ticket,,support_tickets.csv,7,R1_TICKET_ID_PRESENT,"ticket_id is missing - row kept with its row number, no ID invented",
+2026-11-30-nightly,ticket,AE-105,support_tickets.csv,5,R2_TICKET_ID_UNIQUE,ticket_id appears 2 times in this delivery - all copies rejected,AE-105
+2026-11-30-nightly,ticket,AE-105,support_tickets.csv,6,R2_TICKET_ID_UNIQUE,ticket_id appears 2 times in this delivery - all copies rejected,AE-105
+2026-11-30-nightly,ticket,AE-106,support_tickets.csv,8,R3_ORDER_ID_REQUIRED,REFUND ticket has no order_id (only GENERAL tickets may skip it),
+2026-11-30-nightly,ticket,AE-107,support_tickets.csv,9,R5_TICKET_STATUS_KNOWN,ticket_status is outside the rule book - ask client if the CONTRACT should change,ESCALATED
+2026-11-30-nightly,ticket,AE-114,support_tickets.csv,16,R6_CREATED_AT_VALID,created_at is not a real date/time,2026-11-31T09:00:00Z
+2026-11-30-nightly,ticket,AE-109,support_tickets.csv,11,R7_ORDER_EXISTS,order_id not found in orders.csv,ORD-9999
+2026-11-30-nightly,order,ORD-9007,orders.csv,7,R8_DELIVERED_DATE_VALID,delivered_date is not a real date in YYYY-MM-DD format,29-11-2026
+2026-11-30-nightly,ticket,AE-108,support_tickets.csv,10,R8_DELIVERED_DATE_VALID,linked order ORD-9007 was rejected for an invalid delivered_date,29-11-2026
+2026-11-30-nightly,review,RV-6,human_reviews.csv,6,R9_REVIEW_STATUS_KNOWN,review_status outside PENDING/APPROVED/REJECTED - ask client: should the CONTRACT change?,DONE

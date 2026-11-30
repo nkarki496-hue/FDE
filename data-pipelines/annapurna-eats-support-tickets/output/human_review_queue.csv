@@ -1,0 +1,2 @@
+run_id,ticket_id,order_id,ticket_source_row,check_id,value_from_orders_csv,value_from_issues_csv,reason
+2026-11-30-nightly,AE-104,ORD-9003,4,H1_DELIVERY_DATE_CONFLICT,2026-11-27,2026-11-28,orders.csv and issues.csv disagree on delivery date; no agreed source of truth - a person must decide
