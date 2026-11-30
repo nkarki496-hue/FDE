@@ -1,5 +1,5 @@
 {
-  "name": "MySQL (Meridian Retail + Annapurna databases)",
+  "name": "MySQL (Meridian Retail)",
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
@@ -34,15 +34,6 @@
             "server": "mysql",
             "port": 3306,
             "database": "meridian_practice",
-            "username": "practice",
-            "password": "practice"
-          },
-          {
-            "name": "Annapurna MySQL",
-            "driver": "MySQL",
-            "server": "mysql",
-            "port": 3306,
-            "database": "annapurna",
             "username": "practice",
             "password": "practice"
           },

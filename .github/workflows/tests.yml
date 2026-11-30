@@ -22,7 +22,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   mysql-practice-db:
-    # Starts the SAME MySQL service the codespace uses, proves both databases load,
+    # Starts the SAME MySQL service the codespace uses, proves the database loads,
     # and runs every practice file against real MySQL.
     runs-on: ubuntu-latest
     env:
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start MySQL from the devcontainer compose file
         run: $COMPOSE up -d mysql
-      - name: Wait until MySQL is healthy (first start loads both databases)
+      - name: Wait until MySQL is healthy (first start loads the data)
         run: |
           for i in $(seq 1 60); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' ci-mysql-1)" = healthy ] && exit 0
@@ -41,9 +41,6 @@ jobs:
       - name: Check row counts (practice user, same client as the codespace)
         run: |
           q() { docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice -N -e "$1"; }
-          test "$(q 'SELECT COUNT(*) FROM annapurna.orders')" = 9000
-          test "$(q 'SELECT COUNT(*) FROM annapurna.support_tickets')" = 12000
-          test "$(q 'SELECT COUNT(*) FROM annapurna.human_reviews')" = 5760
           test "$(q 'SELECT COUNT(*) FROM meridian_practice.orders')" = 10000
           test "$(q 'SELECT COUNT(*) FROM meridian_practice.support_cases')" = 12000
           test "$(q 'SELECT COUNT(*) FROM meridian_practice.issue_records')" = 12000
@@ -52,8 +49,7 @@ jobs:
       - name: Run every practice file
         run: |
           run() { docker run --rm -i --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice --table "$@"; }
-          for f in databases/annapurna-mysql/practice/00_explore.sql \
-                   databases/meridian-retail-mysql/practice/0{1,2,3,4,5,7,8}_*.sql; do
+          for f in databases/meridian-retail-mysql/practice/0{1,2,3,4,5,7,8}_*.sql; do
             echo "::group::$f"; run < "$f" > /dev/null; echo "ok"; echo "::endgroup::"
           done
       - name: Constraints file - every statement must be refused (8 errors), nothing slips in
@@ -63,11 +59,8 @@ jobs:
           echo "errors: $errors"; test "$errors" = 8
           test "$(docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice -N \
             -e "SELECT COUNT(*) FROM meridian_practice.support_cases WHERE case_id LIKE 'MCS-8888%'")" = 0
-      - name: Check both reset scripts (drop, recreate, reload as root)
+      - name: Check the reset script path (drop, recreate, reload as root)
         run: |
-          for db in annapurna-mysql meridian-retail-mysql; do
-            name=$([ $db = annapurna-mysql ] && echo annapurna || echo meridian_practice)
-            docker run --rm --network ci_default -v "$PWD/databases/$db:/db:ro" mariadb:10.11 \
-              sh -c "mariadb -h mysql -uroot -prootpass < /db/init/01_schema.sql && mariadb -h mysql -uroot -prootpass $name < /db/init/02_load_data.sql"
-          done
+          docker run --rm --network ci_default -v "$PWD/databases/meridian-retail-mysql:/db:ro" mariadb:10.11 \
+            sh -c "mariadb -h mysql -uroot -prootpass < /db/init/01_schema.sql && mariadb -h mysql -uroot -prootpass meridian_practice < /db/init/02_load_data.sql"
           test "$(docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice -N -e 'SELECT COUNT(*) FROM meridian_practice.human_reviews')" = 4327

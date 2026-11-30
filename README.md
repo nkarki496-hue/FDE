@@ -20,7 +20,6 @@ walkthrough that runs in the browser, including a *Data lab* that feeds the pipe
 |---|---|---|
 | [**Annapurna Eats: support tickets**](data-pipelines/annapurna-eats-support-tickets/) | Which complaint types are most often sent to human review? | 10-rule data contract · REJECT vs HUMAN_REVIEW routing · freshness & completeness checks · schema-drift gate · idempotent reruns · 12 automated tests |
 | [**Meridian Retail: MySQL hands-on**](databases/meridian-retail-mysql/) | Five connected tables for practising real database commands | PK/FK + CHECK constraints that enforce the data rules · transactions · indexes & EXPLAIN · window functions · 8 hands-on files |
-| [**Annapurna Eats: MySQL database**](databases/annapurna-mysql/) | Business questions answered with SQL on 12,000 tickets | MySQL 8.4 auto-starts in Codespaces · primary & foreign keys · Adminer in the browser · practice queries |
 
 ## How every pipeline works
 
@@ -67,7 +66,7 @@ There are **two separate workspaces**, so each one only starts what it needs:
 | Workspace | What's inside | Open it |
 |---|---|---|
 | **Data pipelines** | Python 3.12, SQLite. Light, starts in about a minute | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/data-pipelines/devcontainer.json) |
-| **MySQL** | MySQL 8.4 with `meridian_practice` and `annapurna` loaded, Adminer, mysql client | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json) |
+| **MySQL** | MySQL 8.4 with `meridian_practice` loaded, Adminer, mysql client, dataset-pack runner | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json) |
 
 You can also go to **Code → Codespaces → ⋯ → New with options** and pick the *Dev container configuration*.
 
@@ -104,10 +103,6 @@ databases/
     init/ seed/  schema with constraints + data, loaded on first start
     practice/    8 hands-on SQL files
     run_pack.sh  runs a full dataset pack in order (pack/ stays local)
-  annapurna-mysql/
-    init/        schema (PK/FK) + data load, run on first start
-    seed/        12,000-ticket dataset (synthetic)
-    practice/    SQL practice files
 docs/            screenshots
 ```
 
