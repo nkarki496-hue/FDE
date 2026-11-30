@@ -1,4 +1,4 @@
-# Data Engineering Homework & Projects – Neelam Karki
+# Data Pipeline Projects
 
 Hands-on projects on data pipelines, data quality and SQL, built around realistic business case studies.
 Each project starts from a business question, takes messy source files, and produces an answer that can be
