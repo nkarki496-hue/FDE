@@ -4,6 +4,8 @@ Hands-on projects on data pipelines, data quality and SQL, built around realisti
 Each project starts from a business question, takes messy source files, and produces an answer that can be
 **traced, explained and defended**: every row accounted for, every rejected row kept visible with its reason.
 
+**Live demo:** https://nkarki496-hue.github.io/FDE/ (interactive pipeline walkthrough, runs in the browser)
+
 ## Projects
 
 | # | Project | Business question | Stack |
