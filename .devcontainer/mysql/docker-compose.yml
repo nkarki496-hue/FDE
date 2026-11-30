@@ -1,11 +1,11 @@
 # MySQL workspace: Codespaces / Dev Container services.
 # Everything here starts automatically when the codespace starts. No `docker run` by hand.
 #
-#   app      your VS Code terminal (Python, sqlite3, mysql client)
-#   mysql    MySQL 8.4 with the meridian_practice database (+ room for the dataset pack)
+#   app      your VS Code terminal (mysql client)
+#   mysql    MySQL 8.4, empty. The dataset pack creates the meridian_retail database
 #   adminer  SQL tool in the browser (like MySQL Workbench), forwarded on port 8080
 #
-# Local development only. These passwords are not secrets.
+# Local practice only. These passwords are not secrets.
 
 services:
   app:
@@ -21,20 +21,12 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: meridian_practice
-      MYSQL_USER: practice
-      MYSQL_PASSWORD: practice
     command:
-      - --secure-file-priv=                              # allow LOAD DATA from the read-only /seed mount (local practice only)
       - --mysql-native-password=ON                       # so every client (Adminer, VS Code, terminal) can log in
       - --authentication-policy=mysql_native_password
-      - --log-bin-trust-function-creators=ON             # allow stored procedures, functions and triggers
+      - --log-bin-trust-function-creators=ON             # allow the pack's stored procedures, functions and triggers
     volumes:
       - mysql-data:/var/lib/mysql                        # data survives codespace stop/start
-      # Scripts in /docker-entrypoint-initdb.d run once, on the very first start, in name order
-      - ../../databases/meridian-retail-mysql/init/01_schema.sql:/docker-entrypoint-initdb.d/20_meridian_schema.sql:ro
-      - ../../databases/meridian-retail-mysql/init/02_load_data.sql:/docker-entrypoint-initdb.d/21_meridian_load.sql:ro
-      - ../../databases/meridian-retail-mysql/seed:/seed/meridian:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
       interval: 5s

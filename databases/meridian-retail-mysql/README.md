@@ -1,127 +1,78 @@
 # Meridian Retail: MySQL Hands-On
 
-**Meridian Retail** is a fictional online retailer. Customers raise support cases about returns, damaged
-items and late deliveries, and some cases are sent to a human reviewer. The five trusted files from its
-support pipeline are loaded here as **five connected MySQL tables**, for hands-on practice with real
-database commands: querying, joining, changing data safely, constraints, indexes, query plans and window functions.
+**Meridian Retail** is a fictional online retailer. Its trusted support data (orders, support cases,
+issue records, human reviews and validation rules) becomes a connected MySQL 8 database. The database
+is then evolved in stages: a normalised model, transactions, performance, and security.
 
-It starts automatically in the **MySQL workspace** with the data already loaded (database `meridian_practice`): [open it in Codespaces](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json).
+The SQL files that build it live in [`sql/`](sql/). Each one is added as the work reaches that stage.
 
-## Connect
+## 1. Open the MySQL workspace
+
+[![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json)
+
+MySQL 8.4 starts automatically with nothing to install. Check it:
+
+```bash
+mysql -e "SELECT VERSION();"
+```
 
 | Tool | How |
 |---|---|
-| **Terminal** | type `mysql`, which opens `meridian_practice` as user `practice` |
-| **Adminer** (browser) | **Ports** tab → **8080** → 🌐 · Server `mysql` · User `practice` / `practice` |
-| **VS Code SQLTools** | Database icon in the left bar → *Meridian practice* |
-| **MySQL Workbench** on your computer | `gh codespace ports forward 3306:3306`, then connect to `127.0.0.1:3306` |
+| Terminal | `mysql meridian_retail` |
+| Adminer (browser) | **Ports** tab → **8080** → 🌐 · Server `mysql` · User `root` · Password `rootpass` |
+| VS Code SQLTools | Database icon in the left bar → *Meridian Retail (MySQL)* |
+| MySQL Workbench on your computer | `gh codespace ports forward 3306:3306`, then connect to `127.0.0.1:3306` |
 
-## The tables
+## 2. Build the database, stage by stage
 
-```mermaid
-erDiagram
-    orders ||--o{ support_cases : "has"
-    support_cases ||--|| issue_records : "classified as"
-    support_cases ||--o{ human_reviews : "reviewed in"
-    orders {
-        varchar order_id PK
-        varchar product
-        date order_date
-        date delivery_date
-        varchar payment_status
-        int order_value_inr
-    }
-    support_cases {
-        varchar case_id PK
-        varchar order_id FK
-        datetime received_at
-        varchar case_type
-        varchar review_status
-    }
-    issue_records {
-        varchar case_id PK,FK
-        varchar issue_type
-        date reported_delivery_date
-        varchar evidence_status
-    }
-    human_reviews {
-        varchar review_id PK
-        varchar case_id FK
-        varchar reviewer_role
-        varchar decision
-        varchar triggered_rule_id
-        int handling_minutes
-    }
-    validation_rules {
-        varchar rule_id PK
-        varchar condition_text
-        varchar failure_route
-    }
-```
+Run each stage after adding its file(s) to `sql/`, and wait for it to finish before the next:
 
-| Table | Rows | One row = |
-|---|---:|---|
-| `orders` | 10,000 | one order |
-| `support_cases` | 12,000 | one support case |
-| `issue_records` | 12,000 | the issue recorded for a case |
-| `human_reviews` | 4,327 | one review event (a case can have several) |
-| `validation_rules` | 9 | one agreed data-quality rule (VR-001 to VR-009) |
+| Stage | Command | Files | Result |
+|---|---|---|---|
+| Base | `bash databases/meridian-retail-mysql/run_pack.sh base` | `00`, `01`, `02` | Five connected tables, verified |
+| Model | `bash databases/meridian-retail-mysql/run_pack.sh model` | `03` | Normalised customer/product/routing model, one-to-many issues, view and snapshot |
+| ACID | `bash databases/meridian-retail-mysql/run_pack.sh acid` | `04` | Inventory, payments, status history, atomic stored procedure |
+| Labs | *open the file, run by hand* | `05` | Rollback, pessimistic and optimistic locking |
+| Performance | `bash databases/meridian-retail-mysql/run_pack.sh performance` | `06` | 250,000 case events, before/after query plans, indexes |
+| Security | `bash databases/meridian-retail-mysql/run_pack.sh security` | `07` | Classification, masked views, audit triggers, roles |
+| Final check | `bash databases/meridian-retail-mysql/run_pack.sh verify` | `08` | Counts, orphans, reconciliations |
 
-The pipeline's rules are also **enforced by the database**: CHECK constraints refuse unknown statuses
-(VR-004), a RETURN or DAMAGE case without an order (VR-003), and a delivery date before the order date.
-Foreign keys refuse orphans. `human_reviews.csv` was exported two days before the others, the same stale
-file as in the pipeline.
+The runner sends each file as one complete script over a single connection, like running a whole file
+in one Workbench tab, so `DELIMITER` blocks work. It connects as `root`, because the security stage needs `CREATE ROLE` and `GRANT`.
 
-## Hands-on files (run top to bottom)
+**Locking labs (`05`):** open two terminals (**+** in the terminal panel), run `mysql meridian_retail` in each,
+and paste each session's lines into its own terminal. One session will wait for the other's `COMMIT`.
 
-| File | You practise |
-|---|---|
-| [01_explore](practice/01_explore.sql) | SHOW, DESCRIBE, SHOW CREATE TABLE, information_schema |
-| [02_filter_and_sort](practice/02_filter_and_sort.sql) | WHERE, AND/OR, IN, BETWEEN, LIKE, IS NULL, DISTINCT, ORDER BY, LIMIT |
-| [03_aggregate_and_group](practice/03_aggregate_and_group.sql) | COUNT, COUNT(DISTINCT), SUM, AVG, GROUP BY, HAVING |
-| [04_joins](practice/04_joins.sql) | INNER/LEFT JOIN, anti-joins, NOT EXISTS, join fan-out |
-| [05_change_data](practice/05_change_data.sql) | INSERT, UPDATE, DELETE, transactions, ROLLBACK vs COMMIT |
-| [06_constraints_in_action](practice/06_constraints_in_action.sql) | watch PK, FK, NOT NULL and CHECK refuse bad data (every statement fails on purpose) |
-| [07_tables_indexes_views](practice/07_tables_indexes_views.sql) | CREATE/ALTER TABLE, indexes, EXPLAIN, EXPLAIN ANALYZE, views |
-| [08_window_functions](practice/08_window_functions.sql) | ROW_NUMBER, RANK, running totals, LAG |
+## 3. Check the milestones
 
-Each file ends with **Your turn** tasks. Run a whole file in the terminal with `mysql < databases/meridian-retail-mysql/practice/02_filter_and_sort.sql`,
-or paste statements one at a time into Adminer or SQLTools.
-
-**Broke something?** `bash databases/meridian-retail-mysql/reset.sh` rebuilds `meridian_practice` from scratch.
-
-## Running the full Meridian Retail dataset pack
-
-If you have the official dataset pack (`00_…sql` to `08_…sql`), the codespace can run it in its required order:
-
-1. Drag the `.sql` files into [`pack/`](pack/). That folder is git-ignored, so the files never leave your codespace.
-2. Run one stage at a time, waiting for each to finish:
+After **base**:
 
 ```bash
-bash databases/meridian-retail-mysql/run_pack.sh base          # 00, 01, 02
-bash databases/meridian-retail-mysql/run_pack.sh model         # 03
-bash databases/meridian-retail-mysql/run_pack.sh acid          # 04
-bash databases/meridian-retail-mysql/run_pack.sh performance   # 06
-bash databases/meridian-retail-mysql/run_pack.sh security      # 07
-bash databases/meridian-retail-mysql/run_pack.sh verify        # 08
+mysql meridian_retail -e "
+SELECT 'orders', COUNT(*) FROM orders UNION ALL
+SELECT 'support_cases', COUNT(*) FROM support_cases UNION ALL
+SELECT 'issue_records', COUNT(*) FROM issue_records UNION ALL
+SELECT 'human_reviews', COUNT(*) FROM human_reviews UNION ALL
+SELECT 'validation_rules', COUNT(*) FROM validation_rules;"
 ```
 
-`05` is interactive: open it and run its exercises by hand. For the locking exercises, open **two terminals**
-and run `mysql -uroot -prootpass` in each, so one session can block the other.
+Expected: 20,000 · 25,000 · 25,000 · 10,000 · 12.
 
-The runner connects as `root`, because the security stage needs `CREATE ROLE` and `GRANT`. MySQL here is 8.4, which
-covers the pack's requirements: 8.0.18+, InnoDB, utf8mb4, enforced CHECK constraints, window functions,
-`EXPLAIN ANALYZE`, stored procedures, triggers and roles. The pack creates its own database, separate from `meridian_practice`.
+After **every stage**: 20,001 orders · 26,470 issue rows · 15,000 customers · 16 products ·
+3,564 route events · 22,000 payment attempts · 250,000 case-activity events.
 
-## Files
+## Start over
 
-```
-init/01_schema.sql      tables, PK/FK, CHECK constraints, indexes
-init/02_load_data.sql   LOAD DATA from seed/*.csv, parents before children
-seed/*.csv              the data (synthetic, generate_data.py, fixed seed)
-practice/               hands-on files 01–08
-reset.sh                rebuild meridian_practice
-run_pack.sh + pack/     run the official dataset pack in order (pack files stay local)
+The stages from `03` onwards are migrations, so you can't safely rerun just one of them. To start clean:
+
+```bash
+bash databases/meridian-retail-mysql/run_pack.sh base
 ```
 
-Passwords here are for local practice only. GitHub Actions loads this database and runs every practice file on each push.
+This drops and rebuilds `meridian_retail`. Then rerun the later stages in order.
+
+## Requirements (all met by the workspace)
+
+MySQL 8.0.18+ (here 8.4) · InnoDB · utf8mb4 · enforced `CHECK` constraints · window functions ·
+`EXPLAIN ANALYZE` · stored procedures and triggers · `CREATE ROLE` / `GRANT`.
+GitHub Actions starts this same MySQL on every push and checks that the runner handles all of these.

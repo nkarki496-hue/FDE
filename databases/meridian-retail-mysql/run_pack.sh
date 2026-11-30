@@ -1,26 +1,25 @@
 #!/usr/bin/env bash
 # Run the Meridian Retail MySQL dataset pack in its required order.
 #
-# 1. Put the pack's .sql files (00_... to 08_...) in databases/meridian-retail-mysql/pack/
-#    That folder is git-ignored: the files stay in your codespace and never reach GitHub.
-# 2. Run one stage at a time (each stage needs the ones before it):
+# Put the pack's .sql files in databases/meridian-retail-mysql/sql/ and run one stage
+# at a time. Each stage needs the ones before it:
 #
 #    bash databases/meridian-retail-mysql/run_pack.sh base          # 00, 01, 02  five connected tables + verify
 #    bash databases/meridian-retail-mysql/run_pack.sh model         # 03          normalised model, view, snapshot
 #    bash databases/meridian-retail-mysql/run_pack.sh acid          # 04          inventory, payments, stored procedure
 #    bash databases/meridian-retail-mysql/run_pack.sh performance   # 06          250,000 events, plans, indexes
 #    bash databases/meridian-retail-mysql/run_pack.sh security      # 07          masked views, audit triggers, roles
-#    bash databases/meridian-retail-mysql/run_pack.sh verify        # 08          final counts, orphans, reconciliations
+#    bash databases/meridian-retail-mysql/run_pack.sh verify        # 08          counts, orphans, reconciliations
 #    bash databases/meridian-retail-mysql/run_pack.sh all           # everything above, in order
 #
-# 05 (transaction labs) is not run here. Open it and run its exercises step by step,
-# ideally in TWO terminals (`mysql` in each) so you can watch the locks block each other.
+# 05 (transaction labs) is interactive: open it and run the exercises by hand,
+# in two terminals (`mysql meridian_retail` in each) for the locking ones.
 #
-# Each file runs in its own single connection and must finish before the next starts,
-# which is the same as running a complete file in one MySQL Workbench tab. Runs as root, because the
-# security stage needs CREATE ROLE / GRANT.
+# Each file runs as a complete script in its own single connection and must finish
+# before the next starts, like running a whole file in one MySQL Workbench tab, so
+# DELIMITER blocks work. Runs as root, because the security stage needs CREATE ROLE / GRANT.
 set -euo pipefail
-PACK="$(cd "$(dirname "$0")" && pwd)/pack"
+PACK="$(cd "$(dirname "$0")" && pwd)/sql"
 MYSQL=(mysql -h mysql -uroot -prootpass --default-character-set=utf8mb4 --table)
 
 declare -A STAGE=(
@@ -37,7 +36,7 @@ run_prefix() {
   local prefix=$1 file
   file=$(ls "$PACK"/"${prefix}"_*.sql 2>/dev/null | head -n 1 || true)
   if [[ -z "$file" ]]; then
-    echo "!! No file starting with ${prefix}_ in $PACK. Copy the pack's .sql files there first." >&2
+    echo "!! No file starting with ${prefix}_ in $PACK. Add that .sql file to the sql/ folder first." >&2
     exit 1
   fi
   echo

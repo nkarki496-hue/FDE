@@ -21,9 +21,9 @@ jobs:
       - name: Run the tests (expected counts, every rule, rerun safety, wrong data)
         run: python -m unittest discover -s tests -v
 
-  mysql-practice-db:
-    # Starts the SAME MySQL service the codespace uses, proves the database loads,
-    # and runs every practice file against real MySQL.
+  mysql-workspace:
+    # Starts the SAME MySQL the codespace uses and runs run_pack.sh end to end on small
+    # stand-in files that use every feature the dataset pack needs.
     runs-on: ubuntu-latest
     env:
       COMPOSE: docker compose -p ci -f .devcontainer/mysql/docker-compose.yml
@@ -31,36 +31,79 @@ jobs:
       - uses: actions/checkout@v4
       - name: Start MySQL from the devcontainer compose file
         run: $COMPOSE up -d mysql
-      - name: Wait until MySQL is healthy (first start loads the data)
+      - name: Wait until MySQL is healthy
         run: |
           for i in $(seq 1 60); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' ci-mysql-1)" = healthy ] && exit 0
             sleep 5
           done
           $COMPOSE logs mysql; exit 1
-      - name: Check row counts (practice user, same client as the codespace)
+      - name: Write stand-in pack files (not committed)
+        working-directory: databases/meridian-retail-mysql/sql
         run: |
-          q() { docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice -N -e "$1"; }
-          test "$(q 'SELECT COUNT(*) FROM meridian_practice.orders')" = 10000
-          test "$(q 'SELECT COUNT(*) FROM meridian_practice.support_cases')" = 12000
-          test "$(q 'SELECT COUNT(*) FROM meridian_practice.issue_records')" = 12000
-          test "$(q 'SELECT COUNT(*) FROM meridian_practice.human_reviews')" = 4327
-          test "$(q 'SELECT COUNT(*) FROM meridian_practice.validation_rules')" = 9
-      - name: Run every practice file
+          cat > 00_t.sql <<'SQL'
+          DROP DATABASE IF EXISTS meridian_retail;
+          CREATE DATABASE meridian_retail CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          USE meridian_retail;
+          CREATE TABLE orders (order_id VARCHAR(12) PRIMARY KEY, status VARCHAR(10) NOT NULL,
+            CONSTRAINT chk_status CHECK (status IN ('PAID','FAILED'))) ENGINE=InnoDB;
+          SQL
+          cat > 01_t.sql <<'SQL'
+          USE meridian_retail;
+          SET SESSION cte_max_recursion_depth = 30000;
+          INSERT INTO orders WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i < 20000)
+          SELECT CONCAT('MR-', i), IF(i % 10 = 0, 'FAILED', 'PAID') FROM n;
+          SQL
+          cat > 02_t.sql <<'SQL'
+          USE meridian_retail;
+          SELECT COUNT(*) AS orders, SUM(status='FAILED') AS failed,
+                 MAX(rn) AS window_ok FROM (SELECT status, ROW_NUMBER() OVER (ORDER BY order_id) rn FROM orders) x;
+          SQL
+          cat > 03_t.sql <<'SQL'
+          USE meridian_retail;
+          CREATE TABLE audit_log (id INT AUTO_INCREMENT PRIMARY KEY, order_id VARCHAR(12), changed_at DATETIME);
+          DELIMITER $$
+          CREATE TRIGGER trg_orders_upd AFTER UPDATE ON orders FOR EACH ROW
+          BEGIN
+            INSERT INTO audit_log (order_id, changed_at) VALUES (NEW.order_id, NOW());
+          END$$
+          CREATE PROCEDURE fail_order(IN p_id VARCHAR(12))
+          BEGIN
+            START TRANSACTION;
+            UPDATE orders SET status = 'FAILED' WHERE order_id = p_id;
+            COMMIT;
+          END$$
+          DELIMITER ;
+          SQL
+          cat > 04_t.sql <<'SQL'
+          USE meridian_retail;
+          CALL fail_order('MR-1');
+          SQL
+          echo "SELECT 'labs are run by hand';" > 05_t.sql
+          cat > 06_t.sql <<'SQL'
+          USE meridian_retail;
+          EXPLAIN ANALYZE SELECT status, COUNT(*) FROM orders GROUP BY status;
+          SQL
+          cat > 07_t.sql <<'SQL'
+          USE meridian_retail;
+          DROP ROLE IF EXISTS meridian_reader;
+          CREATE ROLE meridian_reader;
+          GRANT SELECT ON meridian_retail.* TO meridian_reader;
+          SQL
+          cat > 08_t.sql <<'SQL'
+          USE meridian_retail;
+          SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM audit_log) AS audits;
+          SQL
+      - name: Run all stages with run_pack.sh (same mysql client as the codespace)
         run: |
-          run() { docker run --rm -i --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice --table "$@"; }
-          for f in databases/meridian-retail-mysql/practice/0{1,2,3,4,5,7,8}_*.sql; do
-            echo "::group::$f"; run < "$f" > /dev/null; echo "ok"; echo "::endgroup::"
-          done
-      - name: Constraints file - every statement must be refused (8 errors), nothing slips in
+          docker run --rm --network ci_default -v "$PWD:/w" -w /w mariadb:10.11 \
+            bash -c 'ln -sf "$(command -v mariadb)" /usr/local/bin/mysql; bash databases/meridian-retail-mysql/run_pack.sh all' | tee run.log
+          grep -q "Done: all" run.log
+      - name: Check the results
         run: |
-          errors=$(docker run --rm -i --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice --force \
-            < databases/meridian-retail-mysql/practice/06_constraints_in_action.sql 2>&1 >/dev/null | grep -c '^ERROR' || true)
-          echo "errors: $errors"; test "$errors" = 8
-          test "$(docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice -N \
-            -e "SELECT COUNT(*) FROM meridian_practice.support_cases WHERE case_id LIKE 'MCS-8888%'")" = 0
-      - name: Check the reset script path (drop, recreate, reload as root)
-        run: |
-          docker run --rm --network ci_default -v "$PWD/databases/meridian-retail-mysql:/db:ro" mariadb:10.11 \
-            sh -c "mariadb -h mysql -uroot -prootpass < /db/init/01_schema.sql && mariadb -h mysql -uroot -prootpass meridian_practice < /db/init/02_load_data.sql"
-          test "$(docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -upractice -ppractice -N -e 'SELECT COUNT(*) FROM meridian_practice.human_reviews')" = 4327
+          q() { docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -uroot -prootpass -N meridian_retail -e "$1"; }
+          test "$(q 'SELECT COUNT(*) FROM orders')" = 20000
+          test "$(q "SELECT status FROM orders WHERE order_id='MR-1'")" = FAILED
+          test "$(q 'SELECT COUNT(*) FROM audit_log')" = 1
+          q "SHOW GRANTS FOR meridian_reader" | grep -q "SELECT ON"
+          ! grep -q "05_t" run.log

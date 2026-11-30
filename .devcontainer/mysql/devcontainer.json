@@ -18,30 +18,21 @@
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y default-mysql-client && printf '[client]\\nhost=mysql\\nuser=practice\\npassword=practice\\n[mysql]\\ndatabase=meridian_practice\\n' > ~/.my.cnf",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y default-mysql-client && printf '[client]\\nhost=mysql\\nuser=root\\npassword=rootpass\\n' > ~/.my.cnf",
   "customizations": {
     "vscode": {
       "extensions": [
         "mtxr.sqltools",
-        "mtxr.sqltools-driver-mysql",
-        "mechatroner.rainbow-csv"
+        "mtxr.sqltools-driver-mysql"
       ],
       "settings": {
         "sqltools.connections": [
           {
-            "name": "Meridian practice",
+            "name": "Meridian Retail (MySQL)",
             "driver": "MySQL",
             "server": "mysql",
             "port": 3306,
-            "database": "meridian_practice",
-            "username": "practice",
-            "password": "practice"
-          },
-          {
-            "name": "MySQL as root (for the dataset pack)",
-            "driver": "MySQL",
-            "server": "mysql",
-            "port": 3306,
+            "database": "meridian_retail",
             "username": "root",
             "password": "rootpass"
           }

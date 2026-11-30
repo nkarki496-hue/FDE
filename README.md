@@ -19,7 +19,7 @@ walkthrough that runs in the browser, including a *Data lab* that feeds the pipe
 | Project | Business question | Highlights |
 |---|---|---|
 | [**Annapurna Eats: support tickets**](data-pipelines/annapurna-eats-support-tickets/) | Which complaint types are most often sent to human review? | 10-rule data contract · REJECT vs HUMAN_REVIEW routing · freshness & completeness checks · schema-drift gate · idempotent reruns · 12 automated tests |
-| [**Meridian Retail: MySQL hands-on**](databases/meridian-retail-mysql/) | Five connected tables for practising real database commands | PK/FK + CHECK constraints that enforce the data rules · transactions · indexes & EXPLAIN · window functions · 8 hands-on files |
+| [**Meridian Retail: MySQL hands-on**](databases/meridian-retail-mysql/) | A connected retail support database, evolved stage by stage | MySQL 8.4 auto-starts in its own workspace · constraints · transactions & locking · indexes & EXPLAIN ANALYZE · roles & masked views |
 
 ## How every pipeline works
 
@@ -66,7 +66,7 @@ There are **two separate workspaces**, so each one only starts what it needs:
 | Workspace | What's inside | Open it |
 |---|---|---|
 | **Data pipelines** | Python 3.12, SQLite. Light, starts in about a minute | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/data-pipelines/devcontainer.json) |
-| **MySQL** | MySQL 8.4 with `meridian_practice` loaded, Adminer, mysql client, dataset-pack runner | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json) |
+| **MySQL** | MySQL 8.4, Adminer, mysql client, stage-by-stage build script | [![Open in Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nkarki496-hue/FDE?devcontainer_path=.devcontainer/mysql/devcontainer.json) |
 
 You can also go to **Code → Codespaces → ⋯ → New with options** and pick the *Dev container configuration*.
 
@@ -78,8 +78,9 @@ python pipeline.py                         # run the pipeline, results in output
 python -m unittest discover -s tests -v    # 12 tests
 ```
 
-**MySQL workspace:** MySQL starts by itself with the data already loaded. Type `mysql` in the terminal,
-or open the **Ports** tab, then port **8080** (Adminer). See [databases/](databases/).
+**MySQL workspace:** MySQL starts by itself. Build the database stage by stage with
+`run_pack.sh` (see [databases/meridian-retail-mysql](databases/meridian-retail-mysql/)), then type `mysql meridian_retail`
+or open the **Ports** tab, then port **8080** (Adminer).
 
 **Locally:** the pipeline only needs Python 3 (SQLite is built in).
 
@@ -88,7 +89,7 @@ or open the **Ports** tab, then port **8080** (Adminer). See [databases/](databa
 ```
 .devcontainer/
   data-pipelines/               workspace 1: Python 3.12 + SQLite
-  mysql/                        workspace 2: MySQL 8.4 + Adminer, auto-started with data loaded
+  mysql/                        workspace 2: MySQL 8.4 + Adminer, auto-started
 .github/workflows/tests.yml     runs the pipeline + tests on every push
 data-pipelines/
   annapurna-eats-support-tickets/
@@ -100,9 +101,8 @@ data-pipelines/
     console/     interactive walkthrough + Data lab (also the live demo)
 databases/
   meridian-retail-mysql/
-    init/ seed/  schema with constraints + data, loaded on first start
-    practice/    8 hands-on SQL files
-    run_pack.sh  runs a full dataset pack in order (pack/ stays local)
+    sql/         the SQL files, added stage by stage
+    run_pack.sh  runs them in order, one connection per file
 docs/            screenshots
 ```
 
