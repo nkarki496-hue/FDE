@@ -1,7 +1,7 @@
 # MySQL workspace: Codespaces / Dev Container services.
 # Everything here starts automatically when the codespace starts. No `docker run` by hand.
 #
-#   app      your VS Code terminal (mysql client)
+#   app      your VS Code terminal (mysql client); shares MySQL's network, so MySQL is on 127.0.0.1:3306
 #   mysql    MySQL 8.4, empty. The dataset pack creates the meridian_retail database
 #   adminer  SQL tool in the browser (like MySQL Workbench), forwarded on port 8080
 #
@@ -11,6 +11,8 @@ services:
   app:
     image: mcr.microsoft.com/devcontainers/python:3.12
     command: sleep infinity
+    network_mode: service:mysql       # share MySQL's network: 127.0.0.1:3306 in the terminal IS MySQL,
+                                      # so `gh codespace ports forward 3306:3306` reaches it (for Workbench)
     volumes:
       - ../../..:/workspaces:cached
     depends_on:

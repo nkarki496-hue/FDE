@@ -38,6 +38,10 @@ jobs:
             sleep 5
           done
           $COMPOSE logs mysql; exit 1
+      - name: Terminal container reaches MySQL on 127.0.0.1:3306 (the port Workbench is tunnelled to)
+        run: |
+          $COMPOSE up -d app
+          $COMPOSE exec -T app bash -c 'for i in 1 2 3 4 5; do (echo > /dev/tcp/127.0.0.1/3306) 2>/dev/null && echo "MySQL reachable on 127.0.0.1:3306" && exit 0; sleep 2; done; exit 1'
       - name: Write stand-in pack files for every stage (not committed)
         shell: bash
         run: |
@@ -97,7 +101,7 @@ jobs:
           SQL
       - name: Run all stages on the stand-in files (same mysql client as the codespace)
         run: |
-          docker run --rm --network ci_default -v /tmp/pack:/p mariadb:10.11 \
+          docker run --rm --network ci_default -e MYSQL_HOST=mysql -v /tmp/pack:/p mariadb:10.11 \
             bash -c 'ln -sf "$(command -v mariadb)" /usr/local/bin/mysql; bash /p/run_pack.sh all' | tee run.log
           grep -q "Done: all" run.log
       - name: Check the stand-in results
@@ -111,7 +115,7 @@ jobs:
       - name: Run the REAL base stage (00, 01, 02) if those files are in the repo
         run: |
           ls databases/meridian-retail-mysql/00_*.sql >/dev/null 2>&1 || { echo "no pack files yet"; exit 0; }
-          docker run --rm --network ci_default -v "$PWD:/w" -w /w mariadb:10.11 \
+          docker run --rm --network ci_default -e MYSQL_HOST=mysql -v "$PWD:/w" -w /w mariadb:10.11 \
             bash -c 'ln -sf "$(command -v mariadb)" /usr/local/bin/mysql; bash databases/meridian-retail-mysql/run_pack.sh base' | tee base.log
           grep -q "Done: base" base.log
           q() { docker run --rm --network ci_default mariadb:10.11 mariadb -h mysql -uroot -prootpass -N meridian_retail -e "$1"; }

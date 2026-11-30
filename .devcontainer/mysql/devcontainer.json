@@ -5,20 +5,20 @@
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "shutdownAction": "stopCompose",
   "forwardPorts": [
-    "adminer:8080",
-    "mysql:3306"
+    3306,
+    "adminer:8080"
   ],
   "portsAttributes": {
     "adminer:8080": {
       "label": "Adminer (SQL in the browser)",
       "onAutoForward": "notify"
     },
-    "mysql:3306": {
+    "3306": {
       "label": "MySQL",
       "onAutoForward": "silent"
     }
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y default-mysql-client && printf '[client]\\nhost=mysql\\nuser=root\\npassword=rootpass\\nskip-ssl\\n' > ~/.my.cnf",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y default-mysql-client && printf '[client]\\nhost=127.0.0.1\\nuser=root\\npassword=rootpass\\nskip-ssl\\n' > ~/.my.cnf",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -30,7 +30,7 @@
           {
             "name": "Meridian Retail (MySQL)",
             "driver": "MySQL",
-            "server": "mysql",
+            "server": "127.0.0.1",
             "port": 3306,
             "database": "meridian_retail",
             "username": "root",

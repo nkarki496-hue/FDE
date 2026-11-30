@@ -20,7 +20,7 @@
 # DELIMITER blocks work. Runs as root, because the security stage needs CREATE ROLE / GRANT.
 set -euo pipefail
 PACK="$(cd "$(dirname "$0")" && pwd)"   # the .sql files sit next to this script
-MYSQL=(mysql -h mysql -uroot -prootpass --default-character-set=utf8mb4 --table)
+MYSQL=(mysql -h "${MYSQL_HOST:-127.0.0.1}" -uroot -prootpass --default-character-set=utf8mb4 --table)
 
 declare -A STAGE=(
   [base]="00 01 02"
